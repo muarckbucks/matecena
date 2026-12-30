@@ -179,7 +179,7 @@ export const es = {
     } as Record<'signup' | ClueKey | 'top', [string, string]>,
     frozen: 'Las puntuaciones están bloqueadas desde la primera pista: ya no se puede etiquetar, dar puntos extra, ocultar a nadie ni cambiar tests o años de nacimiento.',
     datesHelp: 'Las horas son las de tu dispositivo, en formato de 24 horas.',
-    day: 'Día', hour: 'Hora', minute: 'Minutos',
+    day: 'Día', month: 'Mes', year: 'Año', hour: 'Hora', minute: 'Minutos',
     tasks: (n: number) => (n === 1 ? '1 tarea pendiente' : `${n} tareas pendientes`),
     untagged: (n: number) => (n === 1 ? '1 sin etiquetar' : `${n} sin etiquetar`),
   },

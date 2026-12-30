@@ -219,26 +219,37 @@ const split = (iso: string) => {
   return { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, hour: two(d.getHours()), minute: two(d.getMinutes()) }
 }
 type Parts = ReturnType<typeof split>
+const daysIn = (y: string, m: string) => new Date(Number(y), Number(m), 0).getDate()
 const join = (p: Parts) => new Date(`${p.day}T${p.hour}:${p.minute}`).toISOString()
 
-/** Fecha y hora en 24 h. El control nativo usa AM/PM si el sistema está en inglés. */
+/** Día/mes/año y hora en 24 h. El control nativo usa el formato del idioma del navegador. */
 function DateTime({ label, help, value, onChange }: { label: string; help: string; value: Parts; onChange: (p: Parts) => void }) {
   const { t } = useApp()
-  const select = (key: 'hour' | 'minute', n: number) => (
-    <label>{t.admin[key]}
-      <select value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })}>
-        {range(n).map((x) => <option key={x}>{x}</option>)}
+  const part = (name: string, current: string, options: string[], set: (v: string) => void) => (
+    <label>{name}
+      <select value={current} onChange={(e) => set(e.target.value)}>
+        {options.map((x) => <option key={x}>{x}</option>)}
       </select>
     </label>
   )
+  const select = (key: 'hour' | 'minute', n: number) =>
+    part(t.admin[key], value[key], range(n), (v) => onChange({ ...value, [key]: v }))
+  const [year, month, day] = value.day.split('-')
+  const thisYear = new Date().getFullYear()
+  const years = [...new Set([year, ...[-1, 0, 1, 2, 3].map((n) => String(thisYear + n))])].sort()
+  // Al pasar a un mes más corto, el día 31 se queda en el último que exista.
+  const setDate = (y: string, m: string, d: string) =>
+    onChange({ ...value, day: `${y}-${m}-${Number(d) > daysIn(y, m) ? daysIn(y, m) : d}` })
   return (
     <fieldset className="stack">
       <legend><h2>{label}</h2></legend>
       <p className="muted">{help}</p>
       <div className="datetime">
-        <label>{t.admin.day}
-          <input type="date" required value={value.day} onChange={(e) => onChange({ ...value, day: e.target.value })} />
-        </label>
+        <div className="date">
+          {part(t.admin.day, day, range(daysIn(year, month) + 1).slice(1), (d) => setDate(year, month, d))}
+          {part(t.admin.month, month, range(13).slice(1), (m) => setDate(year, m, day))}
+          {part(t.admin.year, year, years, (y) => setDate(y, month, day))}
+        </div>
         {select('hour', 24)}
         {select('minute', 60)}
       </div>

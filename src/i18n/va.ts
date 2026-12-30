@@ -173,7 +173,7 @@ export const va: Dict = {
     },
     frozen: 'Les puntuacions estan bloquejades des de la primera pista: ja no es pot etiquetar, donar punts extra, ocultar ningú ni canviar tests o anys de naixement.',
     datesHelp: 'Les hores són les del teu dispositiu, en format de 24 hores.',
-    day: 'Dia', hour: 'Hora', minute: 'Minuts',
+    day: 'Dia', month: 'Mes', year: 'Any', hour: 'Hora', minute: 'Minuts',
     tasks: (n) => (n === 1 ? '1 tasca pendent' : `${n} tasques pendents`),
     untagged: (n) => (n === 1 ? '1 sense etiquetar' : `${n} sense etiquetar`),
   },

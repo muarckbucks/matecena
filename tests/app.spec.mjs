@@ -278,27 +278,38 @@ test('panel de administración', async ({ page, backend }) => {
   expect((await db.query('select count(*)::int n from test_comment_tags')).rows[0].n).toBe(3)
 
   await page.getByRole('link', { name: 'Fechas' }).click()
+  const next = new Date().getFullYear() + 1
   const set = async (name, day, hour) => {
     const g = page.getByRole('group', { name })
-    await g.getByLabel('Día').fill(day)
+    const [y, m, d] = day.split('-')
+    await g.getByLabel('Año').selectOption(y)
+    await g.getByLabel('Mes').selectOption(m)
+    await g.getByLabel('Día').selectOption(d)
     await g.getByLabel('Hora').selectOption(hour)
     await g.getByLabel('Minutos').selectOption('30')
   }
   await expect(page.getByRole('group', { name: 'Revelación del top 1' }).getByLabel('Hora').locator('option')).toHaveCount(24)
-  await set('Cierre de inscripciones', '2099-02-14', '10')
-  await set('Pista 1: año de nacimiento', '2099-02-11', '19')
-  await set('Pista 2: localidad', '2099-02-12', '19')
-  await set('Revelación del top 1', '2099-02-13', '19')
+  const close = page.getByRole('group', { name: 'Cierre de inscripciones' })
+  await expect(close.locator('.date label')).toHaveText([/^Día/, /^Mes/, /^Año/])
+  await set('Cierre de inscripciones', `${next}-01-31`, '10')
+  await close.getByLabel('Mes').selectOption('04') // abril no tiene 31
+  await expect(close.getByLabel('Día')).toHaveValue('30')
+  await set('Cierre de inscripciones', `${next}-02-14`, '10')
+  await set('Pista 1: año de nacimiento', `${next}-02-11`, '19')
+  await set('Pista 2: localidad', `${next}-02-12`, '19')
+  await set('Revelación del top 1', `${next}-02-13`, '19')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('alert')).toContainText('tienen que ir en orden')
-  await set('Cierre de inscripciones', '2099-02-10', '10')
+  await set('Cierre de inscripciones', `${next}-02-10`, '10')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Guardado')).toBeVisible()
   await noOverflow(page)
   await shot(page, '18-fechas')
+  const [d, m] = await Promise.all(['Día', 'Mes'].map((n) => close.getByLabel(n).boundingBox()))
+  expect(d.y).toBe(m.y) // en la misma fila
   const saved = (await db.query('select signup_until a, clue_year_at b, clue_locality_at c, event_at d from settings')).rows[0]
   expect(Object.values(saved).map((d) => d.toISOString())).toEqual(
-    ['2099-02-10T09:30:00.000Z', '2099-02-11T18:30:00.000Z', '2099-02-12T18:30:00.000Z', '2099-02-13T18:30:00.000Z'])
+    [`${next}-02-10T09:30:00.000Z`, `${next}-02-11T18:30:00.000Z`, `${next}-02-12T18:30:00.000Z`, `${next}-02-13T18:30:00.000Z`])
 
   await page.getByRole('link', { name: 'Usuarios' }).click()
   await expect(page.locator('.rank-row').filter({ hasText: 'Pau' })).toContainText('Sin etiquetar')
