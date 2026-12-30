@@ -61,7 +61,7 @@ function BonusDialog({ id, name, row, onClose, onSaved }: {
         <h2 id="bonus-title">{t.admin.bonusFor(name, row.name)}</h2>
         <p className="muted">{t.admin.bonusHelp}</p>
         <label>{t.admin.bonus}
-          <input type="number" inputMode="decimal" min={0} max={440} step="any" required value={points}
+          <input type="number" inputMode="decimal" min={0} max={580} step="any" required value={points}
             onChange={(e) => setPoints(e.target.value)} />
         </label>
         <ErrorLine>{error}</ErrorLine>

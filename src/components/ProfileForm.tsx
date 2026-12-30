@@ -4,15 +4,26 @@ import { useApp } from '../lib/app'
 
 export type ProfileDraft = { [K in keyof Profile]: string }
 export const emptyProfile: ProfileDraft = {
-  full_name: '', birth_year: '', course: '', orientation: '', orientation_other: '',
+  full_name: '', locality: '', birth_year: '', course: '', orientation: '', orientation_other: '',
   gender: '', gender_other: '', status: '',
 }
 export const toDraft = (p: Profile): ProfileDraft => ({
-  ...p, birth_year: String(p.birth_year),
+  ...p, birth_year: String(p.birth_year), locality: p.locality ?? '',
   orientation_other: p.orientation_other ?? '', gender_other: p.gender_other ?? '',
 })
 /** El formulario obliga a rellenarlo todo y el servidor lo vuelve a comprobar. */
 export const fromDraft = (d: ProfileDraft) => ({ ...d, birth_year: Number(d.birth_year) }) as Profile
+
+export function LocalityInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useApp()
+  return (
+    <label>
+      {t.profile.locality}
+      <input required minLength={2} maxLength={60} pattern=".*\S.*\S.*" value={value} onChange={(e) => onChange(e.target.value)} />
+      <small className="muted">{t.profile.localityHelp}</small>
+    </label>
+  )
+}
 
 export function ProfileForm({ value, onChange, onSubmit, children }: {
   value: ProfileDraft
@@ -51,6 +62,7 @@ export function ProfileForm({ value, onChange, onSubmit, children }: {
         <input required type="number" inputMode="numeric" min={1930} max={new Date().getFullYear() - 17}
           value={value.birth_year} onChange={(e) => set('birth_year', e.target.value)} />
       </label>
+      <LocalityInput value={value.locality} onChange={(v) => set('locality', v)} />
       {select('course', COURSES, t.courses)}
       {select('gender', GENDERS, t.genders)}
       {other('gender')}
@@ -65,6 +77,7 @@ export function ProfileForm({ value, onChange, onSubmit, children }: {
 export function ProfileView({ profile: p }: { profile: Profile }) {
   const { t } = useApp()
   const rows: [string, ReactNode][] = [
+    [t.profile.localityLabel, p.locality ?? '–'],
     [t.profile.birth_year, p.birth_year],
     [t.profile.course, t.courses[p.course]],
     [t.profile.gender, p.gender_other ?? t.genders[p.gender]],

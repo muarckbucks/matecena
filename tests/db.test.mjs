@@ -31,20 +31,20 @@ before(async () => {
   await join('ana')
 })
 
-it('dos tests idénticos: lo pendiente no cuenta en el máximo; revisado, 440/440', async () => {
+it('dos tests idénticos: lo pendiente no cuenta en el máximo; revisado, 580/580', async () => {
   await join('bea')
-  assert.deepEqual(await score('ana', 'bea'), { points: 340, max_points: 340, pct: 100 })
+  assert.deepEqual(await score('ana', 'bea'), { points: 480, max_points: 480, pct: 100 })
   await rpc('helper', 'admin_tag_answer', { p_id: id.ana, p_tags: [1, 2] })
-  assert.equal((await score('ana', 'bea')).max_points, 340)
+  assert.equal((await score('ana', 'bea')).max_points, 480)
   await rpc('helper', 'admin_tag_answer', { p_id: id.bea, p_tags: [2, 3] })
   const s = await score('ana', 'bea')
-  near(s.points, 340 + 80 / 3); assert.equal(s.max_points, 420)
+  near(s.points, 480 + 80 / 3); assert.equal(s.max_points, 560)
   await rpc('helper', 'admin_tag_answer', { p_id: id.ana, p_tags: [] })
   await rpc('helper', 'admin_tag_answer', { p_id: id.bea, p_tags: [] })
-  assert.deepEqual(await score('ana', 'bea'), { points: 420, max_points: 420, pct: 100 })
+  assert.deepEqual(await score('ana', 'bea'), { points: 560, max_points: 560, pct: 100 })
   const p_tag = await rpc('helper', 'admin_add_comment_tag', { p_topic: 'sport', p_es: 'Temporal', p_va: 'Temporal' })
   for (const p_id of [id.ana, id.bea]) await rpc('helper', 'admin_tag_comment', { p_id, p_tags: [p_tag] })
-  assert.deepEqual(await score('ana', 'bea'), { points: 440, max_points: 440, pct: 100 })
+  assert.deepEqual(await score('ana', 'bea'), { points: 580, max_points: 580, pct: 100 })
   await rpc('helper', 'admin_delete_comment_tag', { p_id: p_tag })
 })
 
@@ -61,29 +61,45 @@ it('cada fórmula, con un caso calculado a mano', async () => {
   })
   const s = await score('ana', 'cris')
   // diferencias: deporte 9, lectura 4, música 4 → 17
-  near(s.points, 50 + 70 * (1 - 17 / 90) + 80 * (20 / 21) + 15 + 50 * (7 / 9))
-  assert.equal(s.max_points, 360)
+  near(s.points, 140 + 50 + 70 * (1 - 17 / 90) + 80 * (20 / 21) + 15 + 50 * (7 / 9))
+  assert.equal(s.max_points, 500)
 })
 
 it('año de nacimiento: 100/80/50/20/0', async () => {
   const want = [100, 80, 50, 20, 0, 0]
   for (let i = 0; i < 6; i++) {
     await join(`y${i}`, { birth_year: 2004 - i, gender: 'nonbinary' })
-    near((await score('ana', `y${i}`)).points, 240 + want[i])
+    near((await score('ana', `y${i}`)).points, 380 + want[i])
   }
+})
+
+it('lenguajes del amor: lo que da una frente a lo que quiere la otra; y tipo de pareja', async () => {
+  const L = test().love_give
+  const base = 480 // todo igual, sin etiquetar
+  await join('l1', {}, { love_give: [...L].reverse() }) // da justo lo contrario de lo que Ana quiere
+  near((await score('ana', 'l1')).points, base - 35)
+  await join('l2', {}, { love_receive: ['time', 'words', 'gifts', 'service', 'touch'] }) // un intercambio de 10
+  near((await score('ana', 'l2')).points, base - 3.5)
+  await join('l3', {}, { love_give: [...L].reverse(), love_receive: [...L].reverse() })
+  near((await score('ana', 'l3')).points, base - 70)
+  // l1 da al revés y l3 quiere al revés: encajan en ese sentido; en el otro, l3 da al revés de lo que l1 quiere
+  near((await score('l1', 'l3')).points, base - 35)
+  await join('p1', {}, { partner: 'most_important' }); await join('p3', {}, { partner: 'friendship' })
+  near((await score('ana', 'p1')).points, base - 35)
+  near((await score('p1', 'p3')).points, base - 70)
 })
 
 it('valores en orden contrario puntúan 0', async () => {
   await join('inv', {}, { value_order: [...test().value_order].reverse() })
-  near((await score('ana', 'inv')).points, 260)
+  near((await score('ana', 'inv')).points, 400)
 })
 
 it('comentarios: etiqueta igual da los 100 puntos; editar la invalida', async () => {
   const pair = async (x) => { const s = await score('ana', x); return [Math.round(s.points * 100) / 100, s.max_points] }
   // Notas distintas (deporte 9/9, lectura 5/0): sin etiqueta, 70×(1−5/90)+10
   await join('fut', {}, { top_comment: 'Fútbol', importance: { ...test().importance, reading: 0 } })
-  const q1 = Math.round((260 + 70 * (1 - 5 / 90) + 10) * 100) / 100
-  assert.deepEqual(await pair('fut'), [q1, 340])
+  const q1 = Math.round((400 + 70 * (1 - 5 / 90) + 10) * 100) / 100
+  assert.deepEqual(await pair('fut'), [q1, 480])
   const add = (p_topic, p_es) => rpc('helper', 'admin_add_comment_tag', { p_topic, p_es, p_va: p_es })
   const tag = (who, ...p_tags) => rpc('helper', 'admin_tag_comment', { p_id: id[who], p_tags })
   const basket = await add('sport', 'Baloncesto'), ball = await add('sport', 'Balón'), jazz = await add('music', 'Jazz')
@@ -92,20 +108,20 @@ it('comentarios: etiqueta igual da los 100 puntos; editar la invalida', async ()
   await fails(tag('fut', jazz), 'not_found')
   await fails(tag('fut', basket, jazz), 'not_found')
   await tag('ana', basket)
-  assert.deepEqual(await pair('fut'), [q1, 340]) // falta una de las dos
+  assert.deepEqual(await pair('fut'), [q1, 480]) // falta una de las dos
   await tag('fut', ball)
-  assert.deepEqual(await pair('fut'), [q1, 360]) // revisadas y distintas
+  assert.deepEqual(await pair('fut'), [q1, 500]) // revisadas y distintas
   await tag('fut', basket)
-  assert.deepEqual(await pair('fut'), [360, 360]) // iguales: los 100 puntos
+  assert.deepEqual(await pair('fut'), [500, 500]) // iguales: los 100 puntos
   await tag('fut', ball, basket, basket)
-  assert.deepEqual(await pair('fut'), [360, 360]) // basta con compartir una
+  assert.deepEqual(await pair('fut'), [500, 500]) // basta con compartir una
   await tag('fut')
-  assert.deepEqual(await pair('fut'), [q1, 340]) // sin ninguna vuelve a estar pendiente
+  assert.deepEqual(await pair('fut'), [q1, 480]) // sin ninguna vuelve a estar pendiente
   await rpc('helper', 'admin_save_test', { p_id: id.fut, p: test({ top_comment: 'Tenis' }) })
-  assert.deepEqual(await pair('fut'), [340, 340])
+  assert.deepEqual(await pair('fut'), [480, 480])
   await tag('fut', basket)
   await rpc('helper', 'admin_delete_comment_tag', { p_id: basket })
-  assert.deepEqual(await pair('fut'), [340, 340])
+  assert.deepEqual(await pair('fut'), [480, 480])
 })
 
 it('puntos extra: suman, topan en 100 %, desempatan y se quitan', async () => {
@@ -115,13 +131,13 @@ it('puntos extra: suman, topan en 100 %, desempatan y se quitan', async () => {
   await set(10.5)
   const s = await score('ana', 'inv')
   near(s.points, before.points + 10.5); near(s.pct, 100 * (before.points + 10.5) / before.max_points)
-  await set(440)
+  await set(580)
   assert.equal((await score('ana', 'inv')).pct, 100)
   const top = (await rpc('helper', 'admin_ranking', { p_id: id.ana }))[0]
-  assert.deepEqual([top.id, top.bonus, top.pct], [id.inv, 440, 100])
+  assert.deepEqual([top.id, top.bonus, top.pct], [id.inv, 580, 100])
   await rpc('helper', 'admin_save_test', { p_id: id.inv, p: test({ value_order: [...test().value_order].reverse() }) })
   assert.equal((await score('ana', 'inv')).pct, 100) // sobrevive a recalcular
-  for (const bad of [-1, 441, null]) await fails(set(bad), 'invalid_bonus')
+  for (const bad of [-1, 581, null]) await fails(set(bad), 'invalid_bonus')
   await fails(rpc('helper', 'admin_set_bonus', { p_a: id.ana, p_b: id.ana, p_points: 5 }), 'not_found')
   await set(0)
   assert.deepEqual(await score('ana', 'inv'), before)
@@ -133,7 +149,7 @@ it('perfil y test: una vez, en orden y validados', async () => {
   await user('new')
   await fails(rpc('new', 'submit_test', { p: test() }), 'profile_required')
   await fails(rpc('new', 'submit_profile', { p: profile({ consent: false }) }), 'consent_required')
-  for (const bad of [{ birth_year: 2020 }, { birth_year: 'x' }, { full_name: ' ' }, { gender: 'zz' }, { gender: 'other' }, { status: null }]) {
+  for (const bad of [{ birth_year: 2020 }, { birth_year: 'x' }, { full_name: ' ' }, { gender: 'zz' }, { gender: 'other' }, { status: null }, { locality: ' ' }, { locality: undefined }]) {
     await fails(rpc('new', 'submit_profile', { p: profile(bad) }), 'invalid_profile')
   }
   await rpc('new', 'submit_profile', { p: profile({ gender: 'other', gender_other: 'agénero' }) })
@@ -143,13 +159,13 @@ it('perfil y test: una vez, en orden y validados', async () => {
     { departments: ['algebra'] }, { departments: ['algebra', 'algebra'] }, { departments: ['algebra', 'x'] },
     { value_order: t.value_order.slice(1) }, { top_topic: 'music' }, { top_comment: ' ' }, { dealbreaker: '' },
     { importance: { ...t.importance, sport: 11 } }, { importance: { ...t.importance, x: 1 } }, { importance: null },
-    { traits: { ...t.traits, intro_extro: 'c' } }, { traits: {} }, { value_order: null },
+    { traits: { ...t.traits, intro_extro: 'c' } }, { traits: {} }, { value_order: null }, { love_give: ['words'] }, { love_receive: null }, { partner: 'x' }, { partner: null },
   ]) await fails(rpc('new', 'submit_test', { p: test(bad) }), 'invalid_test')
 })
 
 it('nadie lee ni escribe tablas ni usa funciones ajenas a su rol', async () => {
   const { rows } = await db.query(`select tablename t from pg_tables where schemaname='public'`)
-  assert.equal(rows.length, 14)
+  assert.equal(rows.length, 15)
   for (const { t } of rows) for (const who of [id.ana, null]) {
     await fails(as(db, who, (tx) => tx.query(`select * from public.${t}`)), 'permission denied')
     await fails(as(db, who, (tx) => tx.query(`delete from public.${t}`)), 'permission denied')
@@ -162,7 +178,7 @@ it('nadie lee ni escribe tablas ni usa funciones ajenas a su rol', async () => {
     admin_delete_tag: { p_id: 1 }, admin_list_comments: {}, admin_tag_comment: { p_id: id.ana, p_tags: [1] }, admin_delete_comment_tag: { p_id: 1 },
     admin_add_comment_tag: { p_topic: 'sport', p_es: 'a', p_va: 'a' }, admin_set_bonus: { p_a: id.ana, p_b: id.bea, p_points: 1 },
     admin_get_dates: {}, admin_list_incidents: {}, admin_claim_incident: { p_id: 1 }, admin_release_incident: { p_id: 1 },
-    admin_resolve_incident: { p_id: 1 }, admin_set_hidden: { p_id: id.ana, p_hidden: true }, admin_set_dates: { p_event: '2020-01-01', p_signup: '2020-01-01' }, admin_set_role: { p_id: id.ana, p_admin: true },
+    admin_resolve_incident: { p_id: 1 }, admin_set_hidden: { p_id: id.ana, p_hidden: true }, admin_set_dates: { p_signup: '2020-01-01', p_year: '2020-01-01', p_locality: '2020-01-01', p_top: '2020-01-01' }, admin_set_role: { p_id: id.ana, p_admin: true },
     admin_authorize_account: { p_id: id.bea, p_action: 'delete_account' },
   }
   const fns = await db.query(`select proname n from pg_proc where pronamespace='public'::regnamespace and proname like 'admin%'`)
@@ -192,7 +208,7 @@ it('el top 1 no se filtra antes del evento y queda fijo al abrirlo', async () =>
   const before = await rpc('ana', 'get_ranking')
   const full = await rpc('helper', 'admin_ranking', { p_id: id.ana })
   const top = full[0]
-  assert.deepEqual(Object.keys(before.rows[0]).sort(), ['pct', 'pos', 'state'])
+  assert.deepEqual(Object.keys(before.rows[0]).sort(), ['clues', 'pct', 'pos', 'state'])
   assert.equal(before.rows[0].state, 'locked')
   assert.ok(!JSON.stringify(before).includes(top.id) && !JSON.stringify(before).includes(top.name + '"'))
   assert.equal(before.rows.length, full.length)
@@ -256,12 +272,70 @@ it('sin etiquetar no se entra en ningún ranking', async () => {
   await rpc('helper', 'admin_tag_comment', { p_id: id.tarde, p_tags: [tags.find((g) => g.topic === 'sport').id] })
   assert.equal(await seen('ana'), true)
   assert.equal((await rpc('tarde', 'get_ranking')).pending, false)
-  assert.ok((await db.query(`select bool_and(max_points = 440) ok from scores`)).rows[0].ok)
+  assert.ok((await db.query(`select bool_and(max_points = 580) ok from scores`)).rows[0].ok)
   // Reeditar un texto lo saca otra vez, salvo para quien ya lo tenía abierto como top 1
   const mine = (await rpc('ana', 'get_ranking')).rows[0]
   await rpc('helper', 'admin_save_test', { p_id: mine.id, p: test({ top_comment: 'Otro', dealbreaker: 'Otra' }) })
   assert.deepEqual((await rpc('ana', 'get_ranking')).rows[0], mine)
   assert.ok(!(await rpc('tarde', 'get_ranking')).rows.some((r) => r.id === mine.id))
+})
+
+it('pistas en orden, sin filtrar nada antes, y puntuaciones bloqueadas desde la primera', async () => {
+  await join('nuria', { full_name: 'Núria', locality: 'Ademuz' }); await labelAll(db)
+  const at = (col, when) => db.query(`update settings set ${col} = now() + $1::interval`, [when])
+  await at('event_at', '3 days')
+  const top = async () => (await rpc('nuria', 'get_ranking')).rows[0]
+  const match = (await rpc('helper', 'admin_ranking', { p_id: id.nuria }))[0]
+  await db.query(`update profiles set locality = 'Vilafamés', birth_year = birth_year where user_id = $1`, [match.id])
+  const year = String((await db.query('select birth_year y from profiles where user_id = $1', [match.id])).rows[0].y)
+
+  assert.deepEqual((await top()).clues, { year: { state: 'waiting' }, locality: { state: 'waiting' } })
+  await fails(rpc('nuria', 'open_clue', { p_clue: 'year' }), 'too_early')
+  await fails(rpc('nuria', 'open_clue', { p_clue: 'nombre' }), 'not_found')
+  await fails(rpc(null, 'open_clue', { p_clue: 'year' }), 'permission denied')
+
+  await at('clue_year_at', '-1 minute')
+  assert.deepEqual((await top()).clues, { year: { state: 'ready' }, locality: { state: 'waiting' } })
+  assert.equal(await rpc('nuria', 'open_clue', { p_clue: 'year' }), year)
+  assert.deepEqual((await top()).clues.year, { state: 'open', value: year })
+  await fails(rpc('nuria', 'open_clue', { p_clue: 'locality' }), 'too_early')
+  assert.ok(!JSON.stringify(await top()).includes('Vilafamés'))
+
+  // Bloqueo: nada que cambie una puntuación o un top 1
+  const before = (await db.query('select * from scores order by a, b')).rows
+  const p = profile({ full_name: 'Corregida', locality: 'Ademuz' })
+  for (const [who, fn, args] of [
+    ['helper', 'admin_tag_answer', { p_id: id.nuria, p_tags: [1] }],
+    ['helper', 'admin_tag_comment', { p_id: id.nuria, p_tags: [] }],
+    ['helper', 'admin_delete_tag', { p_id: 1 }],
+    ['helper', 'admin_delete_comment_tag', { p_id: 1 }],
+    ['helper', 'admin_set_bonus', { p_a: id.nuria, p_b: match.id, p_points: 5 }],
+    ['helper', 'admin_save_test', { p_id: id.nuria, p: test({ partner: 'friendship' }) }],
+    ['helper', 'admin_save_profile', { p_id: id.nuria, p: { ...p, birth_year: 1999 } }],
+    ['boss', 'admin_set_hidden', { p_id: match.id, p_hidden: true }],
+  ]) await fails(rpc(who, fn, args), 'scores_frozen')
+  await rpc('helper', 'admin_save_profile', { p_id: id.nuria, p }) // corregir el nombre sí se puede
+  assert.deepEqual((await db.query('select * from scores order by a, b')).rows, before)
+  assert.equal((await rpc('helper', 'get_me')).frozen, true)
+
+  await at('clue_locality_at', '-1 minute')
+  assert.equal(await rpc('nuria', 'open_clue', { p_clue: 'locality' }), 'Vilafamés')
+  await at('event_at', '-1 minute')
+  assert.equal((await top()).state, 'gift')
+  assert.equal((await rpc('nuria', 'open_gift')).id, match.id)
+  await at('clue_year_at', '5 days')
+})
+
+it('un perfil sin localidad tiene que completarla, una sola vez, antes del test', async () => {
+  await user('vieja')
+  await rpc('vieja', 'submit_profile', { p: profile() })
+  await fails(rpc('vieja', 'submit_locality', { p_locality: 'Gandia' }), 'already_submitted')
+  await db.query('update profiles set locality = null where user_id = $1', [id.vieja])
+  await fails(rpc('vieja', 'submit_test', { p: test() }), 'locality_required')
+  await fails(rpc('vieja', 'submit_locality', { p_locality: ' ' }), 'invalid_profile')
+  await rpc('vieja', 'submit_locality', { p_locality: '  Gandia ' })
+  assert.equal((await rpc('vieja', 'get_me')).profile.locality, 'Gandia')
+  await rpc('vieja', 'submit_test', { p: test() })
 })
 
 it('incidencias: inbox → quien la coge → histórico', async () => {
@@ -296,7 +370,10 @@ it('incidencias: inbox → quien la coge → histórico', async () => {
 
 it('fecha límite de inscripción y contadores de lo que falta por etiquetar', async () => {
   const dates = await rpc('helper', 'admin_get_dates')
-  await fails(rpc('helper', 'admin_set_dates', { p_event: '2030-01-01', p_signup: '2030-01-02' }), 'invalid_dates')
+  const set = (p_signup, p_year, p_locality, p_top) => rpc('helper', 'admin_set_dates', { p_signup, p_year, p_locality, p_top })
+  await fails(set('2030-01-02', '2030-01-01', '2030-01-03', '2030-01-04'), 'invalid_dates')
+  await fails(set('2030-01-01', '2030-01-02', '2030-01-05', '2030-01-04'), 'invalid_dates')
+  await fails(set('2030-01-01', null, '2030-01-03', '2030-01-04'), 'invalid_dates')
   await user('pronto'); await user('luego')
   await rpc('pronto', 'submit_profile', { p: profile() })
   const counts = async (who) => { const m = await rpc(who, 'get_me'); return [m.untagged_answers, m.untagged_comments] }
@@ -308,12 +385,12 @@ it('fecha límite de inscripción y contadores de lo que falta por etiquetar', a
   assert.deepEqual(await counts('ana'), [0, 0])
 
   assert.equal((await rpc(null, 'get_signup')).open, true)
-  await rpc('helper', 'admin_set_dates', { p_event: '2030-01-01', p_signup: '2020-01-01' })
+  await set('2020-01-01', '2030-01-01', '2030-01-02', '2030-01-03')
   assert.equal((await rpc(null, 'get_signup')).open, false)
   await fails(rpc('luego', 'submit_profile', { p: profile() }), 'signup_closed')
   await fails(rpc('pronto', 'submit_test', { p: test() }), 'signup_closed')
   await rpc('helper', 'admin_save_profile', { p_id: id.pronto, p: profile() }) // los admins sí pueden
-  await db.query('update settings set event_at = $1, signup_until = $2', [dates.event, dates.signup])
+  await db.query('update settings set event_at = $1, signup_until = $2', [dates.top, dates.signup])
 })
 
 it('borrar una cuenta elimina todos sus datos', async () => {
@@ -329,7 +406,7 @@ it('la migración a varias etiquetas conserva las que ya estaban puestas', async
   await call(old, u, 'submit_profile', { p: profile() })
   await call(old, u, 'submit_test', { p: test() })
   await old.exec(`insert into comment_tags (topic, name_es, name_va) values ('sport', 'a', 'a'); update tests set top_tag_id = 1`)
-  await migrate(old, '20261230000006')
+  await migrate(old, '20261230000006', '20261230000007')
   assert.deepEqual((await old.query('select user_id, tag_id::int from test_comment_tags')).rows, [{ user_id: u, tag_id: 1 }])
   await old.close()
 })

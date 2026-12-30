@@ -28,7 +28,8 @@ export async function createDb(until) {
   `)
   await migrate(db, '', until)
   // Fechas relativas: las pruebas no pueden depender del día en que se ejecutan.
-  if (!until) await db.exec(`update settings set event_at = now() + interval '30 days', signup_until = now() + interval '29 days'`)
+  if (!until) await db.exec(`update settings set signup_until = now() + interval '27 days',
+    clue_year_at = now() + interval '28 days', clue_locality_at = now() + interval '29 days', event_at = now() + interval '30 days'`)
   return db
 }
 

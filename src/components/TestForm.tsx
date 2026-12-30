@@ -1,14 +1,16 @@
 import { useId, type ReactNode } from 'react'
-import { DEPARTMENTS, TOPICS, TRAITS, VALUES, type TestAnswers, type Topic, type Trait } from '../lib/api'
+import { DEPARTMENTS, LOVE, PARTNERS, TOPICS, TRAITS, VALUES, type Partner, type TestAnswers, type Topic, type Trait } from '../lib/api'
 import { useApp } from '../lib/app'
 
-export type TestDraft = Omit<TestAnswers, 'importance' | 'top_topic' | 'traits'> & {
+export type TestDraft = Omit<TestAnswers, 'importance' | 'top_topic' | 'traits' | 'partner'> & {
   importance: Partial<Record<Topic, number>>
   top_topic: Topic | null
+  partner: Partner | null
   traits: Partial<Record<Trait, 'a' | 'b'>>
 }
 export const emptyTest: TestDraft = {
   importance: {}, top_topic: null, top_comment: '', value_order: [], departments: [], traits: {}, dealbreaker: '',
+  love_give: [], love_receive: [], partner: null,
 }
 
 /** Números de las preguntas sin completar. */
@@ -19,6 +21,9 @@ export function missing(d: TestDraft): number[] {
   if (d.departments.length !== 2) n.push(3)
   if (TRAITS.some((k) => !d.traits[k])) n.push(4)
   if (!d.dealbreaker.trim()) n.push(5)
+  if (d.love_give.length !== LOVE.length) n.push(6)
+  if (d.love_receive.length !== LOVE.length) n.push(7)
+  if (!d.partner) n.push(8)
   return n
 }
 
@@ -33,6 +38,30 @@ function Question({ n, title, help, children }: { n: number; title: string; help
       </div>
       {children}
     </section>
+  )
+}
+
+/** Ordenar tocando: el primero que se toca es el 1. */
+function Order<T extends string>({ options, value, names, help, readOnly, onChange }: {
+  options: readonly T[]
+  value: T[]
+  names: Record<T, string>
+  help?: Record<T, string>
+  readOnly?: boolean
+  onChange: (v: T[]) => void
+}) {
+  return (
+    <div className="order">
+      {(readOnly ? value : options).map((k) => {
+        const i = value.indexOf(k)
+        return (
+          <button key={k} type="button" aria-pressed={i >= 0} onClick={() => onChange(toggle(value, k))}>
+            <span className="pos">{i >= 0 ? i + 1 : ''}</span>
+            <span>{names[k]}{help && <small className="muted">{help[k]}</small>}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -95,16 +124,8 @@ export function TestForm({ value: d, onChange, readOnly }: {
       </Question>
 
       <Question n={2} title={t.test.q2} help={readOnly ? undefined : t.test.q2Help}>
-        <div className="order">
-          {(readOnly ? d.value_order : VALUES).map((k) => {
-            const i = d.value_order.indexOf(k)
-            return (
-              <button key={k} type="button" aria-pressed={i >= 0} onClick={() => set({ value_order: toggle(d.value_order, k) })}>
-                <span className="pos">{i >= 0 ? i + 1 : ''}</span>{t.values[k]}
-              </button>
-            )
-          })}
-        </div>
+        <Order options={VALUES} value={d.value_order} names={t.values} readOnly={readOnly}
+          onChange={(value_order) => set({ value_order })} />
       </Question>
 
       <Question n={3} title={t.test.q3} help={t.test.q3Help}>
@@ -139,6 +160,27 @@ export function TestForm({ value: d, onChange, readOnly }: {
       <Question n={5} title={t.test.q5} help={t.test.q5Help}>
         <textarea rows={4} maxLength={1000} aria-label={t.test.q5} value={d.dealbreaker}
           onChange={(e) => set({ dealbreaker: e.target.value })} />
+      </Question>
+
+      <Question n={6} title={t.test.q6} help={readOnly ? undefined : t.test.q6Help}>
+        <Order options={LOVE} value={d.love_give} names={t.love} help={t.test.loveHelp} readOnly={readOnly}
+          onChange={(love_give) => set({ love_give })} />
+      </Question>
+
+      <Question n={7} title={t.test.q7} help={readOnly ? undefined : t.test.q7Help}>
+        <Order options={LOVE} value={d.love_receive} names={t.love} help={t.test.loveHelp} readOnly={readOnly}
+          onChange={(love_receive) => set({ love_receive })} />
+      </Question>
+
+      <Question n={8} title={t.test.q8}>
+        <div className="options" role="radiogroup" aria-label={t.test.q8}>
+          {PARTNERS.map((k) => (
+            <label key={k} className="chip">
+              <input type="radio" name={`${uid}partner`} checked={d.partner === k} onChange={() => set({ partner: k })} />
+              <span>{t.partners[k]}</span>
+            </label>
+          ))}
+        </div>
       </Question>
     </fieldset>
   )

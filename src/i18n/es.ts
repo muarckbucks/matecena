@@ -1,4 +1,4 @@
-import type { Course, Department, Gender, Orientation, Status, Topic, Trait, Value } from '../lib/api'
+import type { ClueKey, Course, Department, Gender, Love, Orientation, Partner, Status, Topic, Trait, Value } from '../lib/api'
 
 const topics: Record<Topic, string> = {
   reading: 'Lectura', music: 'Música', friends: 'Amistades', sport: 'Deporte', party: 'Fiesta',
@@ -9,7 +9,7 @@ const values: Record<Value, string> = {
   future: 'Tener planes de futuro', communication: 'Comunicación', intimacy: 'Intimidad y afecto',
 }
 const departments: Record<Department, string> = {
-  analysis: 'Análisis', algebra: 'Álgebra', geometry: 'Geometría', statistics: 'Estadística', applied: 'Aplicada',
+  analysis: 'Análisis', algebra: 'Álgebra', geometry: 'Geometría y topología', statistics: 'Estadística', applied: 'Aplicada',
 }
 const traits: Record<Trait, { a: string; b: string }> = {
   intro_extro: { a: 'Introvertida', b: 'Extrovertida' },
@@ -21,6 +21,14 @@ const traits: Record<Trait, { a: string; b: string }> = {
   impulsive_reflective: { a: 'Impulsiva', b: 'Reflexiva' },
   affectionate_distant: { a: 'Cariñosa', b: 'Distante' },
   traditional_modern: { a: 'Tradicional', b: 'Moderna' },
+}
+const love: Record<Love, string> = {
+  words: 'Palabras de afirmación', time: 'Tiempo de calidad', gifts: 'Regalos',
+  service: 'Actos de servicio', touch: 'Contacto físico',
+}
+const partners: Record<Partner, string> = {
+  most_important: 'La persona más importante de mi vida, con diferencia',
+  travel: 'Un compañero o compañera de viaje', friendship: 'Un poco más que una amistad',
 }
 const courses: Record<Course, string> = {
   '1': '1.º', '2': '2.º', '3': '3.º', '4': '4.º', '5': '5.º', master: 'Máster', phd: 'Doctorado',
@@ -42,7 +50,7 @@ export const es = {
   edition: 'edición San Valentín',
   switchLang: 'Canvia a valencià',
   nav: { label: 'Navegación principal', test: 'Test', ranking: 'Ranking', profile: 'Perfil' },
-  topics, values, departments, traits, courses, genders, orientations, statuses,
+  topics, values, departments, traits, love, partners, courses, genders, orientations, statuses,
   common: {
     loading: 'Cargando…', retry: 'Reintentar', cancel: 'Cancelar', back: 'Volver', save: 'Guardar',
     saved: 'Guardado', close: 'Cerrar', choose: 'Elige una opción', specify: 'Escribe cuál', all: 'Todos',
@@ -52,7 +60,7 @@ export const es = {
     login: 'Iniciar sesión', register: 'Crear cuenta', username: 'Usuario', password: 'Contraseña',
     usernameHint: 'De 3 a 30 letras sin acentos, números, guiones o guiones bajos.',
     passwordHint: 'Mínimo 8 caracteres.',
-    consent: 'Tengo 17 años o más y acepto que se guarden mis datos y que los demás usuarios registrados vean mi perfil, incluida mi orientación sexual.',
+    consent: 'Tengo 17 años o más y acepto que se guarden mis datos y que los demás usuarios registrados vean mi perfil, incluidas mi localidad y mi orientación sexual.',
     forgot: '¿Has olvidado la contraseña? Díselo en persona a un matedancer y te la cambiará.',
     privacy: 'Privacidad',
   },
@@ -68,11 +76,13 @@ export const es = {
   profile: {
     title: 'Tu perfil', createTitle: 'Crea tu perfil',
     createIntro: 'El resto de participantes verá estos datos. Revísalos bien: después no se pueden cambiar.',
-    full_name: 'Nombre completo', birth_year: 'Año de nacimiento', course: 'Curso',
+    full_name: 'Nombre completo', locality: '¿De dónde eres?', birth_year: 'Año de nacimiento', course: 'Curso',
     orientation: 'Orientación sexual', gender: 'Género', status: 'Situación',
     readPrivacy: 'Leer la información de privacidad',
     finish: 'Finalizar', readonly: 'Tu perfil ya está enviado. Si hay algún error, usa el botón «Contacta con un matedancer».',
     hidden: 'Tu cuenta está oculta: no apareces en el ranking de nadie.',
+    localityLabel: 'Localidad', localityHelp: 'Tu pueblo o ciudad.',
+    localityMissing: 'Hemos añadido una pregunta al perfil. Contéstala para poder hacer el test.',
     logout: 'Cerrar sesión', admin: 'Panel de administración',
     changePassword: 'Cambiar contraseña', newPassword: 'Nueva contraseña',
   },
@@ -94,6 +104,14 @@ export const es = {
     q4: 'Eres una persona más…',
     q5: '¿Qué cosas no perdonarías en una relación?',
     q5Help: 'Solo lo leerán los administradores, para calcular la compatibilidad.',
+    q6: '¿Cómo demuestras tú el cariño?',
+    q6Help: 'Son los cinco lenguajes del amor. Tócalos en orden, del que más usas al que menos.',
+    q7: '¿Cómo te gusta que te lo demuestren?', q7Help: 'Los mismos cinco, del que más te gustaría recibir al que menos.',
+    loveHelp: {
+      words: 'Decir cosas bonitas, dar ánimos', time: 'Estar juntos y con atención', gifts: 'Detalles, grandes o pequeños',
+      service: 'Ayudar y hacer cosas por la otra persona', touch: 'Abrazos, besos, caricias',
+    } as Record<Love, string>,
+    q8: '¿Qué se ajusta más a la pareja que te gustaría tener?',
     missing: (n: number[]) => `Te falta completar: ${n.map((x) => `pregunta ${x}`).join(', ')}.`,
   },
   ranking: {
@@ -102,6 +120,10 @@ export const es = {
     emptyFiltered: 'Nadie coincide con estos filtros.',
     filteredNote: 'Tu top 1 no aparece mientras haya filtros.',
     lockedName: 'Nombre oculto', lockedUntil: (d: string) => `Se desvela el ${d}`,
+    clueDate: { year: (d: string) => `Primera pista: ${d}`, locality: (d: string) => `Segunda pista: ${d}` } as Record<ClueKey, (d: string) => string>,
+    clueReady: { year: 'Descubre la primera pista', locality: 'Descubre la segunda pista' } as Record<ClueKey, string>,
+    clueHint: 'Toca para saber algo de tu top 1',
+    clueOpen: { year: (x: string) => `Nació en ${x}`, locality: (x: string) => `Es de ${x}` } as Record<ClueKey, (x: string) => string>,
     gift: 'Abre tu regalo', giftHint: 'Tu top 1 te está esperando',
     provisional: 'Irá apareciendo más gente a medida que se revisen sus respuestas.',
     pending: 'Ya tenemos tu test. Un matedancer tiene que revisar tus respuestas escritas: cuando lo haga, verás aquí tu ranking y aparecerás en el de los demás.',
@@ -115,6 +137,7 @@ export const es = {
     trait: (x: string) => `Los dos os veis como una persona ${x.toLowerCase()}.`,
     year: 'Nacisteis el mismo año.', none: 'En casi nada. Dicen que los polos opuestos se atraen.',
   },
+  clue: { year: 'Tu top 1 nació en…', locality: 'Tu top 1 es de…' } as Record<ClueKey, string>,
   reveal: { title: 'Tu top 1 es…', see: 'Ver su perfil' },
   contact: {
     button: 'Contacta con un matedancer', message: '¿Qué ha pasado?',
@@ -146,11 +169,15 @@ export const es = {
     commentsHelp: 'Marca una o varias etiquetas en cada comentario y guarda. Si dos personas eligen el mismo tema y comparten al menos una, se llevan los 100 puntos de la pregunta 1.',
     newTag: 'Nueva etiqueta', createAssign: 'Crear y marcar',
     bonus: 'Puntos extra', bonusFor: (a: string, b: string) => `Puntos extra para ${a} y ${b}`,
-    bonusHelp: 'Se suman a los puntos de la pareja (el máximo normal es 440). El porcentaje nunca pasa del 100 %. Pon 0 para quitarlos.',
+    bonusHelp: 'Se suman a los puntos de la pareja (el máximo normal es 580). El porcentaje nunca pasa del 100 %. Pon 0 para quitarlos.',
     showing: (n: number, total: number) => `${n} de ${total}`,
-    eventHelp: 'A partir de este momento cada persona podrá abrir su regalo.',
-    eventDate: 'Evento', signupDate: 'Fecha límite de inscripción',
-    signupHelp: 'A partir de este momento nadie más podrá crear su cuenta, su perfil ni hacer el test. Los administradores sí podréis editarlos.',
+    dates: {
+      signup: ['Cierre de inscripciones', 'Nadie más podrá crear su cuenta, su perfil ni hacer el test. Los administradores sí podréis editarlos.'],
+      year: ['Pista 1: año de nacimiento', 'Cada persona podrá ver el año de su top 1. Desde este momento se bloquean todas las puntuaciones: etiquetad a todo el mundo antes.'],
+      locality: ['Pista 2: localidad', 'Cada persona podrá ver de dónde es su top 1.'],
+      top: ['Revelación del top 1', 'Cada persona podrá abrir su regalo y ver el nombre.'],
+    } as Record<'signup' | ClueKey | 'top', [string, string]>,
+    frozen: 'Las puntuaciones están bloqueadas desde la primera pista: ya no se puede etiquetar, dar puntos extra, ocultar a nadie ni cambiar tests o años de nacimiento.',
     datesHelp: 'Las horas son las de tu dispositivo, en formato de 24 horas.',
     day: 'Día', hour: 'Hora', minute: 'Minutos',
     tasks: (n: number) => (n === 1 ? '1 tarea pendiente' : `${n} tareas pendientes`),
@@ -162,7 +189,7 @@ export const es = {
       ['Quiénes somos', 'Esto lo hemos hecho entre un grupo reducido de matedancing con la intención de hacer fiesta en la próxima matecena. No tenemos ninguna intención de entrometernos en la vida de la gente.'],
       ['Qué guardamos', 'Tu usuario, tu contraseña cifrada, los datos de tu perfil, tus respuestas al test y los mensajes que mandes a los matedancers.'],
       ['Para qué', 'Solo para calcular la compatibilidad entre participantes y enseñarte el ranking. No hay publicidad ni análisis de uso.'],
-      ['Quién ve tu perfil', 'Cualquier persona registrada que haya hecho el test: nombre, año de nacimiento, curso, género, orientación sexual y situación. El registro está abierto a todo el mundo.'],
+      ['Quién ve tu perfil', 'Cualquier persona registrada que haya hecho el test: nombre, localidad, año de nacimiento, curso, género, orientación sexual y situación. El registro está abierto a todo el mundo. Además, quien te tenga de top 1 verá tu año de nacimiento y tu localidad como pistas antes de saber tu nombre.'],
       ['Quién ve tu test', 'Los administradores ven todas tus respuestas. Los demás solo ven el porcentaje y aquello en lo que más coincidís.'],
       ['Datos sensibles', 'La orientación sexual es un dato especialmente protegido. Puedes elegir «Prefiero no decirlo» y participar igual.'],
       ['Dónde', 'En Supabase, el proveedor de la base de datos. La web se sirve desde GitHub Pages.'],
@@ -187,8 +214,10 @@ export const es = {
     too_many_incidents: 'Ya tienes 3 mensajes sin resolver. Espera a que los miremos.',
     incident_changed: 'Esta incidencia ha cambiado: puede que otra persona ya la esté gestionando.',
     signup_closed: 'El plazo de inscripción ha terminado.',
-    invalid_dates: 'La fecha límite de inscripción no puede ser posterior al evento.',
-    invalid_bonus: 'Los puntos extra tienen que estar entre 0 y 440.',
+    invalid_dates: 'Las fechas tienen que ir en orden: cierre, pista 1, pista 2 y revelación.',
+    scores_frozen: 'Las puntuaciones están bloqueadas desde la primera pista.',
+    locality_required: 'Antes de enviar el test, dinos en tu perfil de dónde eres.',
+    invalid_bonus: 'Los puntos extra tienen que estar entre 0 y 580.',
     invalid_tag: 'Rellena los dos nombres. La etiqueta no puede existir ya.',
     outdated: 'La web se ha actualizado. Recarga la página para seguir.',
     unknown: 'Algo ha fallado. Comprueba la conexión y vuelve a intentarlo.',

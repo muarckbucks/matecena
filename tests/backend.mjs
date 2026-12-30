@@ -82,7 +82,7 @@ export async function labelAll(db) {
 
 export async function seed(db) {
   await seedUser(db, 'jefa', { full_name: 'Jefa Matedancer', birth_year: 2001 }, { top_comment: 'Rugby' }, 'superadmin')
-  await seedUser(db, 'lucia', { full_name: 'Lucía Ferrer Gómez', birth_year: 2004 }, {})
+  await seedUser(db, 'lucia', { full_name: 'Lucía Ferrer Gómez', locality: 'Xàtiva', birth_year: 2004 }, {})
   await seedUser(db, 'pau', { full_name: 'Pau Martínez i Soler', birth_year: 2003, gender: 'man', orientation: 'hetero' }, { top_comment: 'Fútbol' })
   await seedUser(db, 'noa', { full_name: 'Noa Vidal', birth_year: 2002, gender: 'nonbinary', status: 'complicated' }, { departments: ['geometry', 'applied'] })
   await seedUser(db, 'joan', { full_name: 'Joan Climent', birth_year: 2000, gender: 'man', status: 'couple' }, { value_order: [...test().value_order].reverse() })

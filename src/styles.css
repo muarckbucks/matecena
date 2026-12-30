@@ -130,6 +130,10 @@ input:disabled:not(:checked) + span { opacity: 0.55; }
 .order .pos { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1px dashed var(--muted); display: grid; place-items: center; font-weight: 600; }
 .order [aria-pressed='true'] .pos { background: var(--red); border: 0; color: #fff; }
 
+.order small { display: block; }
+.options { display: grid; gap: 0.5rem; }
+.options .chip span { border-radius: 10px; padding: 0.7rem 0.9rem; }
+
 /* Ranking */
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .filters label:last-child { grid-column: 1 / -1; }
@@ -153,7 +157,8 @@ input:disabled:not(:checked) + span { opacity: 0.55; }
 .rank-row.first small { color: #dcbcc7; }
 .who .locked, .who .gift { display: grid; }
 .who .gift { font: inherit; font-weight: 600; text-align: left; color: var(--text); background: none; border: 0; padding: 0.2rem 0; cursor: pointer; }
-.rank-row.gift .pos svg { animation: wiggle 1.8s ease-in-out infinite; }
+.rank-row:is(.gift, :has(.gift)) .pos svg { animation: wiggle 1.8s ease-in-out infinite; }
+.facts-line { font-weight: 600; color: var(--pink); }
 .shaded { width: 100%; padding: 0; border: 0; border-radius: 14px; background: var(--surface); color: inherit; font: inherit; opacity: 0.45; cursor: pointer; text-align: left; }
 .shaded .pct { margin-left: auto; filter: blur(5px); }
 .shaded .bar { height: 0.8rem; border-radius: 9px; background: var(--line); }
@@ -190,6 +195,16 @@ dialog .row { margin-top: 1.2rem; }
 .message + .message { border-top: 1px solid var(--line); padding-top: 1rem; }
 .reply { margin-top: 0.4rem; padding: 0.6rem 0.8rem; border-radius: 9px; background: var(--raised); }
 
+.reels { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 1.8rem 0; font-weight: 700; }
+.reels span {
+  display: grid; place-items: center; min-width: 1.5em; height: 1.9em; border-radius: 9px; background: var(--bg);
+  color: var(--muted); white-space: pre;
+}
+.reels.year { font-size: 2.4rem; }
+.reels.locality { font-size: 1.35rem; }
+.reels .settled { background: var(--red); color: #fff; animation: settle 0.3s ease-out; }
+.dates fieldset + fieldset { border-top: 1px solid var(--line); padding-top: 1rem; }
+
 /* Administración */
 .datetime { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .datetime label:first-child { grid-column: 1 / -1; }
@@ -202,5 +217,6 @@ dialog .row { margin-top: 1.2rem; }
 .tag button { width: 2.2rem; height: 2.2rem; font-size: 1.2rem; background: none; border: 0; color: var(--muted); cursor: pointer; }
 
 @keyframes wiggle { 0%, 60%, 100% { rotate: 0deg; } 70%, 90% { rotate: -9deg; } 80% { rotate: 9deg; } }
+@keyframes settle { from { scale: 1.25; } }
 @keyframes appear { from { opacity: 0; translate: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } }

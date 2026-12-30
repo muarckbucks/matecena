@@ -7,6 +7,9 @@ export const TRAITS = [
   'intro_extro', 'sensitive_cold', 'rational_emotional', 'open_reserved', 'jealous_calm',
   'competitive_easygoing', 'impulsive_reflective', 'affectionate_distant', 'traditional_modern',
 ] as const
+export const LOVE = ['words', 'time', 'gifts', 'service', 'touch'] as const
+export const PARTNERS = ['most_important', 'travel', 'friendship'] as const
+export const CLUES = ['year', 'locality'] as const
 export const COURSES = ['1', '2', '3', '4', '5', 'master', 'phd'] as const
 export const GENDERS = ['man', 'woman', 'nonbinary', 'undisclosed', 'other'] as const
 export const ORIENTATIONS = ['hetero', 'homo', 'bi', 'pan', 'ace', 'other', 'undisclosed'] as const
@@ -16,6 +19,9 @@ export type Topic = (typeof TOPICS)[number]
 export type Value = (typeof VALUES)[number]
 export type Department = (typeof DEPARTMENTS)[number]
 export type Trait = (typeof TRAITS)[number]
+export type Love = (typeof LOVE)[number]
+export type Partner = (typeof PARTNERS)[number]
+export type ClueKey = (typeof CLUES)[number]
 export type Course = (typeof COURSES)[number]
 export type Gender = (typeof GENDERS)[number]
 export type Orientation = (typeof ORIENTATIONS)[number]
@@ -24,6 +30,8 @@ export type Role = 'admin' | 'superadmin' | null
 
 export interface Profile {
   full_name: string
+  /** Falta en los perfiles anteriores a esta pregunta. */
+  locality: string | null
   birth_year: number
   course: Course
   orientation: Orientation
@@ -40,6 +48,9 @@ export interface TestAnswers {
   departments: Department[]
   traits: Record<Trait, 'a' | 'b'>
   dealbreaker: string
+  love_give: Love[]
+  love_receive: Love[]
+  partner: Partner
 }
 export interface Account {
   id: string
@@ -55,6 +66,8 @@ export interface Me extends Account {
   incidents: { id: number; message: string; created_at: string; reply: string | null; status: 'open' | 'assigned' | 'resolved' }[]
   /** Incidencias que esperan a este administrador: sin asignar o suyas. */
   alerts: number
+  /** Desde la primera pista no se puede cambiar ninguna puntuación. */
+  frozen: boolean
   untagged_answers: number
   untagged_comments: number
 }
@@ -62,11 +75,12 @@ export interface Incident {
   id: number; user_id: string; name: string; message: string; created_at: string
   assigned_to: string | null; assigned_name: string | null; resolved_at: string | null; reply: string | null
 }
+export type Clue = { state: 'waiting' | 'ready' } | { state: 'open'; value: string }
 export type Row =
-  | { pos: number; pct: number; state: 'locked' | 'gift' }
+  | { pos: number; pct: number; state: 'locked' | 'gift'; clues: Record<ClueKey, Clue> }
   | { pos: number; pct: number; state: 'open'; id: string; name: string }
 export interface Ranking {
-  event_at: string
+  dates: Record<ClueKey | 'top', string>
   now: string
   /** Tus respuestas aún no están etiquetadas. */
   pending: boolean
@@ -79,6 +93,7 @@ export type Best =
   | { kind: 'trait'; key: Trait; side: 'a' | 'b' }
   | { kind: 'year' }
   | null
+export type Dates = Record<'signup' | ClueKey | 'top', string>
 export interface FilterValues {
   gender: Gender | ''
   orientation: Orientation | ''
@@ -134,6 +149,8 @@ export const api = {
   userProfile: (id: string) =>
     rpc<{ profile: Profile; pos: number; pct: number; best: Best }>('get_user_profile', { p_id: id }),
   createIncident: (message: string) => rpc<void>('create_incident', { p_message: message }),
+  openClue: (clue: ClueKey) => rpc<string>('open_clue', { p_clue: clue }),
+  submitLocality: (locality: string) => rpc<void>('submit_locality', { p_locality: locality }),
   openGift: () => rpc<Gift>('open_gift'),
 
   admin: {
@@ -158,9 +175,9 @@ export const api = {
     claimIncident: (id: number) => rpc<void>('admin_claim_incident', { p_id: id }),
     releaseIncident: (id: number) => rpc<void>('admin_release_incident', { p_id: id }),
     resolveIncident: (id: number, reply: string) => rpc<void>('admin_resolve_incident', { p_id: id, p_reply: reply }),
-    dates: () => rpc<{ event: string; signup: string }>('admin_get_dates'),
-    setDates: (event: string, signup: string) =>
-      rpc<void>('admin_set_dates', { p_event: event, p_signup: signup }),
+    dates: () => rpc<Dates>('admin_get_dates'),
+    setDates: (d: Dates) =>
+      rpc<void>('admin_set_dates', { p_signup: d.signup, p_year: d.year, p_locality: d.locality, p_top: d.top }),
     setRole: (id: string, admin: boolean) => rpc<void>('admin_set_role', { p_id: id, p_admin: admin }),
     setHidden: (id: string, hidden: boolean) => rpc<void>('admin_set_hidden', { p_id: id, p_hidden: hidden }),
     async account(body: { action: 'reset_password' | 'delete_account'; id: string; password?: string }) {

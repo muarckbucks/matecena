@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Badge } from '../components/Badge'
 import { Incidents } from '../components/Incidents'
 import { ErrorLine, Status } from '../components/layout'
-import { api, type Answer, type Comment, type CommentTag, type Tag } from '../lib/api'
+import { api, type Dates as DateValues, type Answer, type Comment, type CommentTag, type Tag } from '../lib/api'
 import { useAction, useApp, useLoad } from '../lib/app'
 
 function Users() {
@@ -246,22 +246,28 @@ function DateTime({ label, help, value, onChange }: { label: string; help: strin
   )
 }
 
+const EVENTS = ['signup', 'year', 'locality', 'top'] as const
+const each = <A, B>(d: Record<(typeof EVENTS)[number], A>, fn: (a: A) => B) =>
+  ({ signup: fn(d.signup), year: fn(d.year), locality: fn(d.locality), top: fn(d.top) })
+
 function Dates() {
-  const { t } = useApp()
-  const { data, error, refresh } = useLoad(api.admin.dates, '')
+  const { t, reload } = useApp()
+  const { data, error, refresh } = useLoad<DateValues>(api.admin.dates, '')
   const save = useAction()
-  const [value, setValue] = useState<{ event: Parts; signup: Parts } | null>(null)
+  const [value, setValue] = useState<Record<(typeof EVENTS)[number], Parts> | null>(null)
   const [saved, setSaved] = useState(false)
-  useEffect(() => { if (data) setValue({ event: split(data.event), signup: split(data.signup) }) }, [data])
+  useEffect(() => { if (data) setValue(each(data, split)) }, [data])
   if (!value) return <Status error={error} retry={refresh} />
-  const change = (patch: Partial<typeof value>) => { setValue({ ...value, ...patch }); setSaved(false) }
   return (
-    <form className="card stack" onSubmit={async (e) => {
+    <form className="card stack dates" onSubmit={async (e) => {
       e.preventDefault()
-      setSaved(await save.run(() => api.admin.setDates(join(value.event), join(value.signup))))
+      setSaved(await save.run(() => api.admin.setDates(each(value, join))))
+      void reload()
     }}>
-      <DateTime label={t.admin.signupDate} help={t.admin.signupHelp} value={value.signup} onChange={(signup) => change({ signup })} />
-      <DateTime label={t.admin.eventDate} help={t.admin.eventHelp} value={value.event} onChange={(event) => change({ event })} />
+      {EVENTS.map((k) => (
+        <DateTime key={k} label={t.admin.dates[k][0]} help={t.admin.dates[k][1]} value={value[k]}
+          onChange={(p) => { setValue({ ...value, [k]: p }); setSaved(false) }} />
+      ))}
       <p className="muted">{t.admin.datesHelp}</p>
       <ErrorLine>{save.error}</ErrorLine>
       {saved && <p role="status">{t.common.saved}</p>}
@@ -286,6 +292,7 @@ export function Admin() {
         <NavLink to="/admin/comentarios">{t.admin.comments} <Badge n={me!.untagged_comments} label={t.admin.untagged} /></NavLink>
         <NavLink to="/admin/evento">{t.admin.event}</NavLink>
       </nav>
+      {me!.frozen && <p className="card">{t.admin.frozen}</p>}
       <Section />
     </div>
   )

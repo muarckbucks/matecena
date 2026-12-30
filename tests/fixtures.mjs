@@ -1,5 +1,5 @@
 export const profile = (o = {}) => ({
-  full_name: 'Ana Prueba', birth_year: 2004, course: '3', orientation: 'bi',
+  full_name: 'Ana Prueba', locality: 'Alcoi', birth_year: 2004, course: '3', orientation: 'bi',
   gender: 'woman', status: 'single', consent: true, ...o,
 })
 export const test = (o = {}) => ({
@@ -11,5 +11,8 @@ export const test = (o = {}) => ({
     intro_extro: 'a', sensitive_cold: 'a', rational_emotional: 'a', open_reserved: 'a', jealous_calm: 'a',
     competitive_easygoing: 'a', impulsive_reflective: 'a', affectionate_distant: 'a', traditional_modern: 'a',
   },
+  love_give: ['words', 'time', 'gifts', 'service', 'touch'],
+  love_receive: ['words', 'time', 'gifts', 'service', 'touch'],
+  partner: 'travel',
   dealbreaker: 'Mentir', ...o,
 })

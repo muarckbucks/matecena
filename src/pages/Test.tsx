@@ -47,10 +47,10 @@ export function Test() {
   return (
     <div className="stack">
       <h1>{t.test.title}</h1>
-      {!me!.profile ? (
+      {!me!.profile || (me!.profile.locality === null && !me!.test) ? (
         <div className="card stack">
-          <p>{t.test.needProfile}</p>
-          <Link className="btn" to="/perfil">{t.test.goProfile}</Link>
+          <p>{me!.profile ? t.profile.localityMissing : t.test.needProfile}</p>
+          <Link className="btn" to="/perfil">{me!.profile ? t.profile.title : t.test.goProfile}</Link>
         </div>
       ) : me!.test ? (
         <>

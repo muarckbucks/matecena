@@ -23,6 +23,9 @@ export const LockIcon = () => (
 export const GiftIcon = () => (
   <svg {...line}><path d="M4 12v8.500h16V12M3 8h18v4H3zM12 8v12.500M12 8C9 8 7 6.800 7 5s3.500-2.500 5 3c1.500-5.500 5-4.800 5-3s-2 3-5 3z" /></svg>
 )
+export const ClueIcon = () => (
+  <svg {...line}><circle cx="10.500" cy="10.500" r="6.500" /><path d="M15.500 15.500L21 21M8.700 8.800a1.900 1.900 0 1 1 2.600 1.800c-.6.200-.8.600-.8 1.200M10.500 13.800v.1" /></svg>
+)
 /** Pasa a valenciano. */
 export const Bat = () => (
   <svg viewBox="0 0 48 32" fill="currentColor" aria-hidden="true">

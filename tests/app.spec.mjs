@@ -67,6 +67,7 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await page.getByRole('link', { name: 'Crear mi perfil' }).click()
 
   await page.getByLabel('Nombre completo').fill('Marta Nueva')
+  await page.getByLabel('¿De dónde eres?').fill('Alcoi')
   await page.getByLabel('Año de nacimiento').fill('2004')
   await page.getByLabel('Curso').selectOption('3')
   await page.getByLabel('Género').selectOption('other')
@@ -92,13 +93,17 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await page.reload() // el borrador sobrevive
   await expect(page.getByLabel(/Concreta un poco/)).toHaveValue('baloncesto')
   for (const v of ['Honestidad', 'Lealtad', 'Humor', 'Igualdad', 'Tener planes de futuro', 'Comunicación', 'Intimidad y afecto']) {
-    await page.locator('.order').getByRole('button', { name: v }).click()
+    await page.locator('#q2').getByRole('button', { name: v }).click()
   }
   await page.locator('#q3').getByText('Análisis').click()
   await page.locator('#q3').getByText('Álgebra').click()
   await expect(page.locator('#q3').getByLabel('Geometría')).toBeDisabled()
   for (let i = 0; i < 9; i++) await page.locator('.versus').nth(i).locator('label').first().click()
   await page.locator('textarea').fill('Las mentiras')
+  for (const q of ['#q6', '#q7']) for (let i = 0; i < 5; i++) await page.locator(`${q} .order button`).nth(i).click()
+  await page.getByRole('button', { name: 'Finalizar' }).click()
+  await expect(page.getByRole('alert')).toContainText('Te falta completar: pregunta 8.')
+  await page.getByText('Un compañero o compañera de viaje').click()
   await shot(page, '04-test')
   await noOverflow(page)
   await page.getByRole('button', { name: 'Finalizar' }).click()
@@ -129,13 +134,55 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await page.getByRole('link', { name: 'Ranking' }).click()
   await expect(page.locator('.rank-row')).toHaveCount(5)
 
-  // Llega la hora con la página abierta: el candado pasa a regalo sin recargar
-  await backend.db.query(`update settings set event_at = now() + interval '3 seconds'`)
+  expect(backend.sent.length).toBeGreaterThan(10)
+  expect(backend.sent.filter((b) => b.includes('Lucía') || b.includes(lucia))).toEqual([])
+
+  // Perfil y test, en solo lectura
+  await page.getByRole('link', { name: 'Perfil', exact: true }).click()
+  await expect(page.getByText('agénero')).toBeVisible()
+  await expect(page.getByLabel('Nombre completo')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Test' }).click()
+  await expect(page.locator('textarea')).toBeDisabled()
+})
+
+test('las dos pistas y la revelación del top 1', async ({ page, backend }) => {
+  await seedUser(backend.db, 'marta', { full_name: 'Marta Nueva' }, {})
+  await labelAll(backend.db)
+  const lucia = (await backend.db.query(`select id from auth.users where email like 'lucia@%'`)).rows[0].id
+  await login(page, 'marta')
+
+  // Primera pista: llega la hora con la página abierta y se activa sin recargar
+  const first = page.locator('.rank-row').first()
+  await expect(first).toContainText('Primera pista:')
+  await backend.db.query(`update settings set clue_year_at = now() + interval '3 seconds'`)
   await page.reload()
   await expect(page.getByText('Nombre oculto')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Abre tu regalo/ })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: /Descubre la primera pista/ })).toBeVisible({ timeout: 10_000 })
+  await shot(page, '07a-pista')
+  const leaks = (what) => backend.sent.filter((b) => b.includes(what))
+  await page.getByRole('button', { name: /Descubre la primera pista/ }).click()
+  await page.waitForTimeout(1900)
+  await shot(page, '07b-girando')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
+  await expect(first).toContainText('Nació en 2004')
+  await expect(first).toContainText('Segunda pista:')
+  expect(leaks('Xàtiva')).toEqual([])
+  await backend.db.query(`update settings set clue_locality_at = now()`)
+  await page.reload()
+  await page.getByRole('button', { name: /Descubre la segunda pista/ }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Cerrar' })).toBeEnabled()
+  await expect(page.locator('.reels')).toHaveText('Xàtiva')
+  await shot(page, '07c-localidad')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
+  await expect(first).toContainText('Nació en 2004 · Es de Xàtiva')
+  await noOverflow(page)
+  await shot(page, '07d-pistas')
+
+  await backend.db.query(`update settings set event_at = now()`)
+  await page.reload()
+  await expect(page.getByRole('button', { name: /Abre tu regalo/ })).toBeVisible()
   await shot(page, '07-regalo')
-  expect(backend.sent.length).toBeGreaterThan(10)
+  expect(backend.sent.length).toBeGreaterThan(5)
   expect(backend.sent.filter((b) => b.includes('Lucía') || b.includes(lucia))).toEqual([])
 
   await page.getByRole('button', { name: /Abre tu regalo/ }).click()
@@ -150,13 +197,6 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.locator('.rank-row').first().getByRole('link').click()
   await expect(page.getByRole('heading', { name: 'Lucía Ferrer Gómez' })).toBeVisible()
-
-  // Perfil y test, en solo lectura
-  await page.getByRole('link', { name: 'Perfil', exact: true }).click()
-  await expect(page.getByText('agénero')).toBeVisible()
-  await expect(page.getByLabel('Nombre completo')).toHaveCount(0)
-  await page.getByRole('link', { name: 'Test' }).click()
-  await expect(page.locator('textarea')).toBeDisabled()
 })
 
 test('valenciano, errores de acceso y cambio de contraseña', async ({ page, backend }) => {
@@ -238,23 +278,27 @@ test('panel de administración', async ({ page, backend }) => {
   expect((await db.query('select count(*)::int n from test_comment_tags')).rows[0].n).toBe(3)
 
   await page.getByRole('link', { name: 'Fechas' }).click()
-  const signup = page.getByRole('group', { name: 'Fecha límite de inscripción' })
-  const event = page.getByRole('group', { name: 'Evento' })
-  await expect(event.getByLabel('Hora').locator('option')).toHaveCount(24)
-  for (const [g, day, hour] of [[signup, '2027-02-14', '10'], [event, '2027-02-13', '19']]) {
+  const set = async (name, day, hour) => {
+    const g = page.getByRole('group', { name })
     await g.getByLabel('Día').fill(day)
     await g.getByLabel('Hora').selectOption(hour)
     await g.getByLabel('Minutos').selectOption('30')
   }
+  await expect(page.getByRole('group', { name: 'Revelación del top 1' }).getByLabel('Hora').locator('option')).toHaveCount(24)
+  await set('Cierre de inscripciones', '2099-02-14', '10')
+  await set('Pista 1: año de nacimiento', '2099-02-11', '19')
+  await set('Pista 2: localidad', '2099-02-12', '19')
+  await set('Revelación del top 1', '2099-02-13', '19')
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByRole('alert')).toContainText('no puede ser posterior')
-  await signup.getByLabel('Día').fill('2027-02-12')
+  await expect(page.getByRole('alert')).toContainText('tienen que ir en orden')
+  await set('Cierre de inscripciones', '2099-02-10', '10')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Guardado')).toBeVisible()
   await noOverflow(page)
   await shot(page, '18-fechas')
-  const saved = (await db.query('select event_at, signup_until from settings')).rows[0]
-  expect([saved.event_at.toISOString(), saved.signup_until.toISOString()]).toEqual(['2027-02-13T18:30:00.000Z', '2027-02-12T09:30:00.000Z'])
+  const saved = (await db.query('select signup_until a, clue_year_at b, clue_locality_at c, event_at d from settings')).rows[0]
+  expect(Object.values(saved).map((d) => d.toISOString())).toEqual(
+    ['2099-02-10T09:30:00.000Z', '2099-02-11T18:30:00.000Z', '2099-02-12T18:30:00.000Z', '2099-02-13T18:30:00.000Z'])
 
   await page.getByRole('link', { name: 'Usuarios' }).click()
   await expect(page.locator('.rank-row').filter({ hasText: 'Pau' })).toContainText('Sin etiquetar')
@@ -356,4 +400,28 @@ test('con el plazo cerrado no se puede crear la cuenta ni hacer el test', async 
   await expect(page.getByRole('heading', { name: 'Test de compatibilidad' })).toBeVisible()
   await expect(page.getByText(/El plazo de inscripción terminó el/)).toBeVisible()
   await expect(page.locator('.scale')).toHaveCount(0)
+})
+
+test('perfil antiguo sin localidad y panel bloqueado desde la primera pista', async ({ page, backend }) => {
+  const { db } = backend
+  const id = await seedUser(db, 'antigua', { full_name: 'Perfil Antiguo' })
+  await db.query('update profiles set locality = null where user_id = $1', [id])
+  await login(page, 'antigua')
+  await expect(page.getByText('Hemos añadido una pregunta al perfil')).toBeVisible()
+  await page.getByRole('link', { name: 'Tu perfil' }).click()
+  await page.getByLabel('¿De dónde eres?').fill('Morella')
+  await page.getByRole('button', { name: 'Finalizar' }).click()
+  await confirmAfterWait(page)
+  await expect(page.locator('.facts')).toContainText('Morella')
+  await page.locator('.nav').getByRole('link', { name: 'Test' }).click()
+  await expect(page.locator('.scale').first()).toBeVisible()
+  await page.locator('.nav').getByRole('link', { name: 'Perfil' }).click()
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+
+  await db.exec(`update settings set signup_until = now() - interval '1 day', clue_year_at = now() - interval '1 minute'`)
+  await login(page, 'jefa')
+  await page.goto('/#/admin/respuestas')
+  await expect(page.getByText(/Las puntuaciones están bloqueadas desde la primera pista: ya no/)).toBeVisible()
+  await page.locator('article').first().getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.locator('article').first().getByRole('alert')).toContainText('bloqueadas')
 })

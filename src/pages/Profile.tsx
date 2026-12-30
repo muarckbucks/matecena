@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Badge, pendingTasks } from '../components/Badge'
 import { Contact, MyIncidents } from '../components/Incidents'
 import { ErrorLine, SignupGate } from '../components/layout'
-import { emptyProfile, fromDraft, ProfileForm, ProfileView } from '../components/ProfileForm'
+import { emptyProfile, fromDraft, LocalityInput, ProfileForm, ProfileView } from '../components/ProfileForm'
 import { api, ApiError } from '../lib/api'
 import { useAction, useApp } from '../lib/app'
 import { useDraft } from '../lib/draft'
@@ -36,6 +36,26 @@ function Create() {
           onYes={send} onClose={() => setAsking(false)} />
       )}
     </>
+  )
+}
+
+/** Para perfiles creados antes de que se preguntara la localidad. */
+function AddLocality() {
+  const { t, reload } = useApp()
+  const { busy, error, run } = useAction()
+  const [locality, setLocality] = useState('')
+  const [asking, setAsking] = useState(false)
+  return (
+    <form className="card stack" onSubmit={(e) => { e.preventDefault(); setAsking(true) }}>
+      <p>{t.profile.localityMissing}</p>
+      <LocalityInput value={locality} onChange={setLocality} />
+      <ErrorLine>{error}</ErrorLine>
+      <button className="btn" disabled={busy}>{t.profile.finish}</button>
+      {asking && (
+        <ConfirmDialog wait={5} title={t.confirm.title} body={t.confirm.body} yes={t.confirm.yes}
+          onYes={() => run(async () => { await api.submitLocality(locality); await reload() })} onClose={() => setAsking(false)} />
+      )}
+    </form>
   )
 }
 
@@ -79,6 +99,7 @@ export function Profile() {
             <h1>{me!.profile.full_name}</h1>
             <p className="muted">@{me!.username}</p>
           </div>
+          {me!.profile.locality === null && <SignupGate><AddLocality /></SignupGate>}
           <ProfileView profile={me!.profile} />
           <p className="muted">{t.profile.readonly}</p>
         </>

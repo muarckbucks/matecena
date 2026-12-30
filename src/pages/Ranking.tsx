@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ClueReveal } from '../components/ClueReveal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Filters, hasFilters, NO_FILTERS } from '../components/Filters'
 import { GiftReveal } from '../components/GiftReveal'
-import { GiftIcon, LockIcon } from '../components/icons'
+import { ClueIcon, GiftIcon, LockIcon } from '../components/icons'
 import { ErrorLine, Status } from '../components/layout'
-import { api, type Gift, type Row } from '../lib/api'
+import { api, CLUES, type ClueKey, type Gift, type Row } from '../lib/api'
 import { formatDate, useAction, useApp, useLoad } from '../lib/app'
 
 /** Filas de relleno: no hay ningún dato real detrás. */
@@ -36,9 +37,12 @@ function List() {
   const { data, error, refresh } = useLoad(() => api.ranking(filters), JSON.stringify(filters))
   const opening = useAction()
   const [gift, setGift] = useState<Gift | null>(null)
+  const [clue, setClue] = useState<{ key: ClueKey; value: string } | null>(null)
 
-  // Si la página está abierta cuando llega la hora, el candado se convierte en regalo.
-  const wait = data ? Date.parse(data.event_at) - Date.parse(data.now) : -1
+  // Si la página está abierta cuando llega la hora de algo, se actualiza sola.
+  const now = data ? Date.parse(data.now) : 0
+  const next = data ? Math.min(...Object.values(data.dates).map((d) => Date.parse(d)).filter((d) => d > now)) : 0
+  const wait = next - now
   useEffect(() => {
     if (wait <= 0 || wait > 2 ** 31 - 2000) return
     const id = setTimeout(refresh, wait + 1000)
@@ -52,15 +56,51 @@ function List() {
       if (g.first) setGift(g)
       else refresh()
     })
-  const date = data && formatDate(t, data.event_at)
-  const name = (r: Row) => {
-    if (r.state === 'open') return <Link to={`/persona/${r.id}`}>{r.name}</Link>
-    if (r.state === 'locked') return <span className="locked"><span>{t.ranking.lockedName}</span><small>{t.ranking.lockedUntil(date!)}</small></span>
+  const openClue = (key: ClueKey) =>
+    opening.run(async () => setClue({ key, value: await api.openClue(key) }))
+
+  /** El top 1 mientras no se sabe quién es. */
+  const secret = (r: Exclude<Row, { state: 'open' }>) => {
+    const ready = CLUES.find((k) => r.clues[k].state === 'ready')
+    const waiting = CLUES.find((k) => r.clues[k].state === 'waiting')
+    const known = CLUES.flatMap((k) => {
+      const c = r.clues[k]
+      return c.state === 'open' ? [t.ranking.clueOpen[k](c.value)] : []
+    })
+    const facts = known.length > 0 && <strong className="facts-line">{known.join(' · ')}</strong>
+    if (r.state === 'gift') {
+      return (
+        <>
+          <button type="button" className="gift" disabled={opening.busy} onClick={open}>
+            <span>{t.ranking.gift}</span><small>{t.ranking.giftHint}</small>
+          </button>
+          {facts}
+        </>
+      )
+    }
     return (
-      <button type="button" className="gift" disabled={opening.busy} onClick={open}>
-        <span>{t.ranking.gift}</span><small>{t.ranking.giftHint}</small>
-      </button>
+      <>
+        {ready ? (
+          <button type="button" className="gift" disabled={opening.busy} onClick={() => openClue(ready)}>
+            <span>{t.ranking.clueReady[ready]}</span><small>{t.ranking.clueHint}</small>
+          </button>
+        ) : (
+          <span className="locked">
+            <span>{t.ranking.lockedName}</span>
+            <small>{waiting
+              ? t.ranking.clueDate[waiting](formatDate(t, data!.dates[waiting]))
+              : t.ranking.lockedUntil(formatDate(t, data!.dates.top))}</small>
+          </span>
+        )}
+        {facts}
+      </>
     )
+  }
+  const name = (r: Row) => (r.state === 'open' ? <Link to={`/persona/${r.id}`}>{r.name}</Link> : secret(r))
+  const icon = (r: Row) => {
+    if (r.state === 'open') return r.pos
+    if (r.state === 'gift') return <GiftIcon />
+    return CLUES.some((k) => r.clues[k].state === 'ready') ? <ClueIcon /> : <LockIcon />
   }
   const filtered = hasFilters(filters)
   if (data?.pending) return <p className="card">{t.ranking.pending}</p>
@@ -81,7 +121,7 @@ function List() {
           {data.rows.map((r) => (
             <li key={r.pos} className={`rank-row ${r.pos === 1 ? 'first' : ''} ${r.state}`}>
               <span className="pos" aria-label={t.ranking.position(r.pos)}>
-                {r.state === 'locked' ? <LockIcon /> : r.state === 'gift' ? <GiftIcon /> : r.pos}
+                {icon(r)}
               </span>
               <span className="who">{name(r)}</span>
               <span className="pct">{Math.round(r.pct)}%</span>
@@ -90,6 +130,7 @@ function List() {
         </ol>
       )}
       <p className="muted">{t.ranking.provisional}</p>
+      {clue && <ClueReveal clue={clue.key} value={clue.value} onClose={() => { setClue(null); refresh() }} />}
       {gift && <GiftReveal gift={gift} onClose={() => { setGift(null); refresh() }} />}
     </>
   )
