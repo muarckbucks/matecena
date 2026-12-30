@@ -2,6 +2,7 @@ import { test as it, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { createDb, rpc as call, as } from './db.mjs'
 import { profile, test } from './fixtures.mjs'
+import { labelAll } from './backend.mjs'
 
 let db
 const id = {}
@@ -103,6 +104,7 @@ it('comentarios: etiqueta igual da los 100 puntos; editar la invalida', async ()
 })
 
 it('puntos extra: suman, topan en 100 %, desempatan y se quitan', async () => {
+  await labelAll(db)
   const set = (p_points) => rpc('helper', 'admin_set_bonus', { p_a: id.inv, p_b: id.ana, p_points })
   const before = await score('ana', 'inv')
   await set(10.5)
@@ -180,6 +182,7 @@ it('roles: solo el superadmin, y nadie toca cuentas de más rango', async () => 
 })
 
 it('el top 1 no se filtra antes del evento y queda fijo al abrirlo', async () => {
+  await labelAll(db)
   const before = await rpc('ana', 'get_ranking')
   const full = await rpc('helper', 'admin_ranking', { p_id: id.ana })
   const top = full[0]
@@ -230,6 +233,29 @@ it('usuario oculto: ve su ranking y nadie lo ve a él', async () => {
   assert.equal((await rpc(who, 'get_ranking')).rows.length, now.rows.length + 1)
   await rpc('boss', 'admin_set_hidden', { p_id: old.id, p_hidden: false })
   assert.ok((await rpc('ana', 'get_ranking')).rows.some((r) => r.id === old.id))
+})
+
+it('sin etiquetar no se entra en ningún ranking', async () => {
+  await join('tarde')
+  const seen = async (who) => (await rpc(who, 'get_ranking')).rows.some((r) => r.id === id.tarde)
+  const others = (await rpc('cris', 'get_ranking')).rows
+  assert.deepEqual([(await rpc('tarde', 'get_ranking')).pending, (await rpc('tarde', 'get_ranking')).rows], [true, []])
+  await fails(rpc('tarde', 'open_gift'), 'not_found')
+  assert.equal(await seen('ana'), false)
+  await fails(rpc('ana', 'get_user_profile', { p_id: id.tarde }), 'not_found')
+  await rpc('helper', 'admin_tag_answer', { p_id: id.tarde, p_tags: [1] })
+  assert.equal(await seen('ana'), false) // falta el comentario
+  assert.deepEqual((await rpc('cris', 'get_ranking')).rows, others)
+  const { tags } = await rpc('helper', 'admin_list_comments')
+  await rpc('helper', 'admin_tag_comment', { p_id: id.tarde, p_tag: tags.find((g) => g.topic === 'sport').id })
+  assert.equal(await seen('ana'), true)
+  assert.equal((await rpc('tarde', 'get_ranking')).pending, false)
+  assert.ok((await db.query(`select bool_and(max_points = 440) ok from scores`)).rows[0].ok)
+  // Reeditar un texto lo saca otra vez, salvo para quien ya lo tenía abierto como top 1
+  const mine = (await rpc('ana', 'get_ranking')).rows[0]
+  await rpc('helper', 'admin_save_test', { p_id: mine.id, p: test({ top_comment: 'Otro', dealbreaker: 'Otra' }) })
+  assert.deepEqual((await rpc('ana', 'get_ranking')).rows[0], mine)
+  assert.ok(!(await rpc('tarde', 'get_ranking')).rows.some((r) => r.id === mine.id))
 })
 
 it('borrar una cuenta elimina todos sus datos', async () => {

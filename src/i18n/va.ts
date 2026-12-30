@@ -46,6 +46,7 @@ export const va: Dict = {
     login: 'Inicia sessió', register: 'Crea un compte', username: 'Usuari', password: 'Contrasenya',
     usernameHint: 'De 3 a 30 lletres sense accents, números, guions o guions baixos.',
     passwordHint: 'Mínim 8 caràcters.',
+    consent: 'Tinc 17 anys o més i accepte que es guarden les meues dades i que els altres usuaris registrats vegen el meu perfil, inclosa la meua orientació sexual.',
     forgot: 'Has oblidat la contrasenya? Demana a un matedancer que te la canvie.',
     privacy: 'Privacitat',
   },
@@ -59,7 +60,6 @@ export const va: Dict = {
     createIntro: 'La resta de participants veurà estes dades. Revisa-les bé: després no es poden canviar.',
     full_name: 'Nom complet', birth_year: 'Any de naixement', course: 'Curs',
     orientation: 'Orientació sexual', gender: 'Gènere', status: 'Situació',
-    consent: 'Tinc 17 anys o més i accepte que es guarden les meues dades i que els altres usuaris registrats vegen el meu perfil, inclosa la meua orientació sexual.',
     readPrivacy: 'Llig la informació de privacitat',
     finish: 'Finalitza', readonly: 'El teu perfil ja està enviat. Si hi ha cap error, contacta amb algun matedancer.',
     hidden: 'El teu compte està ocult: no apareixes en el rànquing de ningú.',
@@ -93,7 +93,8 @@ export const va: Dict = {
     filteredNote: 'El teu top 1 no apareix mentre hi haja filtres.',
     lockedName: 'Nom ocult', lockedUntil: (d) => `Es desvela el ${d}`,
     gift: 'Obri el teu regal', giftHint: 'El teu top 1 t’està esperant',
-    provisional: 'Els percentatges poden canviar mentre s’unix gent i es revisen respostes.',
+    provisional: 'Anirà apareixent més gent a mesura que es revisen les seues respostes.',
+    pending: 'Ja tenim el teu test. Un matedancer ha de revisar les teues respostes escrites: quan ho faça, voràs ací el teu rànquing i apareixeràs en el dels altres.',
     position: (n) => `Lloc ${n}`, clear: 'Lleva els filtres', filters: 'Filtres',
   },
   user: {
@@ -107,7 +108,8 @@ export const va: Dict = {
   reveal: { title: 'El teu top 1 és…', see: 'Mira el seu perfil' },
   admin: {
     title: 'Administració', users: 'Usuaris', answers: 'Respostes', comments: 'Comentaris', event: 'Esdeveniment',
-    search: 'Busca per nom o usuari', noProfile: 'Sense perfil', noTest: 'Sense test',
+    search: 'Busca per nom o usuari', noProfile: 'Sense perfil', noTest: 'Sense test', notReady: 'Sense etiquetar',
+    notReadyHelp: 'No apareix en els rànquings fins que etiquetes el seu comentari i la seua resposta a la pregunta 5.',
     roleAdmin: 'Admin', roleSuper: 'Superadmin',
     hidden: 'Ocult', hide: 'Oculta en els rànquings', unhide: 'Mostra en els rànquings',
     makeAdmin: 'Fes admin', removeAdmin: 'Lleva admin', account: 'Compte',
@@ -140,6 +142,7 @@ export const va: Dict = {
     ],
   },
   errors: {
+    consent_required: 'Per a crear el compte has de marcar la casella.',
     invalid_credentials: 'L’usuari o la contrasenya no són correctes.',
     user_already_exists: 'Eixe usuari ja existix. Tria’n un altre.',
     weak_password: 'La contrasenya és massa dèbil. Usa almenys 8 caràcters.',

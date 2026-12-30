@@ -1,6 +1,6 @@
 import { test as base, expect } from '@playwright/test'
 import { createDb } from './db.mjs'
-import { handle, seed, seedUser } from './backend.mjs'
+import { handle, labelAll, seed, seedUser } from './backend.mjs'
 
 const test = base.extend({
   // Cada prueba tiene su propia base de datos. `sent` guarda todo lo que recibe el navegador.
@@ -38,7 +38,7 @@ const confirmAfterWait = async (page) => {
 }
 const login = async (page, user, password = 'password') => {
   await page.goto('/')
-  await page.getByLabel('Usuario').fill(user)
+  await page.getByRole('textbox', { name: 'Usuario' }).fill(user)
   await page.getByLabel('Contraseña').fill(password)
   await page.locator('form').getByRole('button', { name: 'Iniciar sesión' }).click()
 }
@@ -47,9 +47,15 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await page.goto('/')
   await shot(page, '01-login')
   await page.getByRole('button', { name: 'Crear cuenta' }).first().click()
-  await page.getByLabel('Usuario').fill('marta')
+  await page.getByRole('textbox', { name: 'Usuario' }).fill('marta')
   await page.getByLabel('Contraseña').fill('contrasenya')
-  await page.locator('form').getByRole('button', { name: 'Crear cuenta' }).click()
+  const create = page.locator('form').getByRole('button', { name: 'Crear cuenta' })
+  await expect(create).toBeDisabled() // sin la casilla no se puede
+  await page.locator('form').press('Enter').catch(() => {})
+  expect((await backend.db.query(`select count(*)::int n from auth.users where email like 'marta@%'`)).rows[0].n).toBe(0)
+  await page.getByRole('checkbox').check()
+  await shot(page, '01b-registro')
+  await create.click()
 
   await expect(page.getByRole('heading', { name: 'Crea tu perfil' })).toBeVisible()
   // Ranking ensombrecido hasta hacer el test
@@ -66,7 +72,7 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await page.getByLabel('Escribe cuál').fill('agénero')
   await page.getByRole('combobox', { name: 'Orientación sexual' }).selectOption('undisclosed')
   await page.getByLabel('Situación').selectOption('single')
-  await page.getByRole('checkbox').check()
+  await expect(page.getByRole('checkbox')).toHaveCount(0) // la única casilla está en el registro
   await shot(page, '03-perfil')
   await noOverflow(page)
   await page.getByRole('button', { name: 'Finalizar' }).click()
@@ -96,6 +102,12 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await noOverflow(page)
   await page.getByRole('button', { name: 'Finalizar' }).click()
   await confirmAfterWait(page)
+
+  await expect(page.getByText('Ya tenemos tu test')).toBeVisible()
+  await expect(page.locator('.rank-row')).toHaveCount(0)
+  await shot(page, '04b-pendiente')
+  await labelAll(backend.db)
+  await page.reload()
 
   // Lucía es su top 1: no puede aparecer en nada de lo recibido
   await expect(page.locator('.rank-row')).toHaveCount(5)
@@ -147,14 +159,16 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
 })
 
 test('valenciano, errores de acceso y cambio de contraseña', async ({ page, backend }) => {
+  await labelAll(backend.db)
   await login(page, 'lucia', 'incorrecta')
   await expect(page.getByRole('alert')).toContainText('no son correctos')
   await page.getByRole('button', { name: 'Canvia a valencià' }).click()
   await expect(page.getByText('edició Sant Valentí')).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('no són correctes')
   await page.getByRole('button', { name: 'Crea un compte' }).first().click()
-  await page.getByLabel('Usuari').fill('lucia')
+  await page.getByRole('textbox', { name: 'Usuari' }).fill('lucia')
   await page.getByLabel('Contrasenya').fill('password')
+  await page.getByRole('checkbox').check()
   await page.locator('form').getByRole('button').click()
   await expect(page.getByRole('alert')).toContainText('ja existix')
   await page.getByRole('button', { name: 'Inicia sessió' }).click()
@@ -218,6 +232,8 @@ test('panel de administración', async ({ page, backend }) => {
   expect((await db.query('select event_at from settings')).rows[0].event_at.toISOString()).toBe('2027-02-13T18:30:00.000Z')
 
   await page.getByRole('link', { name: 'Usuarios' }).click()
+  await expect(page.locator('.rank-row').filter({ hasText: 'Pau' })).toContainText('Sin etiquetar')
+  await labelAll(db)
   await page.getByLabel(/Buscar/).fill('noa')
   await page.getByRole('link', { name: 'Noa Vidal' }).click()
   await expect(page.locator('.rank-row')).toHaveCount(4)

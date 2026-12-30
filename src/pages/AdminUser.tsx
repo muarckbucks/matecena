@@ -181,6 +181,7 @@ export function AdminUser() {
             <h1>{user.profile?.full_name ?? user.username}</h1>
             <p className="muted">@{user.username}{user.role && ` · ${user.role === 'admin' ? t.admin.roleAdmin : t.admin.roleSuper}`}{user.hidden && ` · ${t.admin.hidden}`}</p>
           </div>
+          {user.test && !user.ready && <p className="card">{t.admin.notReadyHelp}</p>}
           {user.test && <details open><summary>{t.admin.fullRanking}</summary><FullRanking id={id} name={user.profile!.full_name} /></details>}
           {user.profile ? <details><summary>{t.admin.profile}</summary><EditProfile id={id} profile={user.profile} /></details>
             : <p className="muted">{t.admin.noProfile}</p>}

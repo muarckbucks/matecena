@@ -22,7 +22,7 @@ function Users() {
             <small>
               {[u.role && (u.role === 'superadmin' ? t.admin.roleSuper : t.admin.roleAdmin),
                 u.hidden && t.admin.hidden,
-                !u.name ? t.admin.noProfile : !u.has_test && t.admin.noTest].filter(Boolean).join(' · ')}
+                !u.name ? t.admin.noProfile : !u.has_test ? t.admin.noTest : !u.ready && t.admin.notReady].filter(Boolean).join(' · ')}
             </small>
           </li>
         ))}

@@ -25,7 +25,6 @@ function Create() {
       <h1>{t.profile.createTitle}</h1>
       <p className="muted">{t.profile.createIntro}</p>
       <ProfileForm value={draft} onChange={setDraft} onSubmit={() => setAsking(true)}>
-        <label className="check"><input type="checkbox" required /><span>{t.profile.consent}</span></label>
         <Link to="/privacidad">{t.profile.readPrivacy}</Link>
         <ErrorLine>{error}</ErrorLine>
         <button className="btn" disabled={busy}>{t.profile.finish}</button>

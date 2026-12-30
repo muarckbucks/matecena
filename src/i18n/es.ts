@@ -52,6 +52,7 @@ export const es = {
     login: 'Iniciar sesión', register: 'Crear cuenta', username: 'Usuario', password: 'Contraseña',
     usernameHint: 'De 3 a 30 letras sin acentos, números, guiones o guiones bajos.',
     passwordHint: 'Mínimo 8 caracteres.',
+    consent: 'Tengo 17 años o más y acepto que se guarden mis datos y que los demás usuarios registrados vean mi perfil, incluida mi orientación sexual.',
     forgot: '¿Has olvidado la contraseña? Pide a un matedancer que te la cambie.',
     privacy: 'Privacidad',
   },
@@ -65,7 +66,6 @@ export const es = {
     createIntro: 'El resto de participantes verá estos datos. Revísalos bien: después no se pueden cambiar.',
     full_name: 'Nombre completo', birth_year: 'Año de nacimiento', course: 'Curso',
     orientation: 'Orientación sexual', gender: 'Género', status: 'Situación',
-    consent: 'Tengo 17 años o más y acepto que se guarden mis datos y que los demás usuarios registrados vean mi perfil, incluida mi orientación sexual.',
     readPrivacy: 'Leer la información de privacidad',
     finish: 'Finalizar', readonly: 'Tu perfil ya está enviado. Si hay algún error, contacta con algún matedancer.',
     hidden: 'Tu cuenta está oculta: no apareces en el ranking de nadie.',
@@ -99,7 +99,8 @@ export const es = {
     filteredNote: 'Tu top 1 no aparece mientras haya filtros.',
     lockedName: 'Nombre oculto', lockedUntil: (d: string) => `Se desvela el ${d}`,
     gift: 'Abre tu regalo', giftHint: 'Tu top 1 te está esperando',
-    provisional: 'Los porcentajes pueden cambiar mientras se une gente y se revisan respuestas.',
+    provisional: 'Irá apareciendo más gente a medida que se revisen sus respuestas.',
+    pending: 'Ya tenemos tu test. Un matedancer tiene que revisar tus respuestas escritas: cuando lo haga, verás aquí tu ranking y aparecerás en el de los demás.',
     position: (n: number) => `Puesto ${n}`, clear: 'Quitar filtros', filters: 'Filtros',
   },
   user: {
@@ -113,7 +114,8 @@ export const es = {
   reveal: { title: 'Tu top 1 es…', see: 'Ver su perfil' },
   admin: {
     title: 'Administración', users: 'Usuarios', answers: 'Respuestas', comments: 'Comentarios', event: 'Evento',
-    search: 'Buscar por nombre o usuario', noProfile: 'Sin perfil', noTest: 'Sin test',
+    search: 'Buscar por nombre o usuario', noProfile: 'Sin perfil', noTest: 'Sin test', notReady: 'Sin etiquetar',
+    notReadyHelp: 'No aparece en los rankings hasta que etiquetes su comentario y su respuesta a la pregunta 5.',
     roleAdmin: 'Admin', roleSuper: 'Superadmin',
     hidden: 'Oculto', hide: 'Ocultar en los rankings', unhide: 'Mostrar en los rankings',
     makeAdmin: 'Hacer admin', removeAdmin: 'Quitar admin', account: 'Cuenta',
@@ -146,6 +148,7 @@ export const es = {
     ] as [string, string][],
   },
   errors: {
+    consent_required: 'Para crear la cuenta tienes que marcar la casilla.',
     invalid_credentials: 'El usuario o la contraseña no son correctos.',
     user_already_exists: 'Ese usuario ya existe. Elige otro.',
     weak_password: 'La contraseña es demasiado débil. Usa al menos 8 caracteres.',

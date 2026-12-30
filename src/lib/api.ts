@@ -46,6 +46,8 @@ export interface Account {
   username: string
   role: Role
   hidden: boolean
+  /** Solo en el panel: test etiquetado, visible en los rankings. */
+  ready?: boolean
   profile: Profile | null
   test: TestAnswers | null
 }
@@ -55,6 +57,8 @@ export type Row =
 export interface Ranking {
   event_at: string
   now: string
+  /** Tus respuestas aún no están etiquetadas. */
+  pending: boolean
   rows: Row[]
 }
 export type Best =
@@ -75,7 +79,7 @@ export interface Answer { id: string; name: string; text: string; reviewed: bool
 export interface CommentTag extends Tag { topic: Topic }
 export interface Comment { id: string; name: string; topic: Topic; text: string; tag: number | null }
 export interface FullRow { pos: number; id: string; name: string; pct: number; bonus: number }
-export interface UserRow { id: string; username: string; role: Role; hidden: boolean; name: string | null; has_test: boolean }
+export interface UserRow { id: string; username: string; role: Role; hidden: boolean; name: string | null; has_test: boolean; ready: boolean }
 
 /** El mensaje es un código que las traducciones saben explicar. */
 export class ApiError extends Error {}

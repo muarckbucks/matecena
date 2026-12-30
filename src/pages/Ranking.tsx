@@ -63,6 +63,7 @@ function List() {
     )
   }
   const filtered = hasFilters(filters)
+  if (data?.pending) return <p className="card">{t.ranking.pending}</p>
   return (
     <>
       <Filters value={filters} onChange={setFilters} />

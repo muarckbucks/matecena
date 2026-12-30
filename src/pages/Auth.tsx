@@ -10,11 +10,13 @@ export function Auth() {
   const [register, setRegister] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [consent, setConsent] = useState(false)
 
   const submit = () =>
     run(async () => {
       if (!/^[a-z0-9_-]{3,30}$/i.test(username.trim())) throw new ApiError('invalid_username')
       if (register && password.length < 8) throw new ApiError('weak_password')
+      if (register && !consent) throw new ApiError('consent_required')
       await (register ? api.signUp : api.signIn)(username, password)
       await reload()
     })
@@ -38,8 +40,14 @@ export function Auth() {
             onChange={(e) => setPassword(e.target.value)} />
           {register && <small className="muted">{t.auth.passwordHint}</small>}
         </label>
+        {register && (
+          <label className="check">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>{t.auth.consent}</span>
+          </label>
+        )}
         <ErrorLine>{error}</ErrorLine>
-        <button className="btn" disabled={busy}>{register ? t.auth.register : t.auth.login}</button>
+        <button className="btn" disabled={busy || (register && !consent)}>{register ? t.auth.register : t.auth.login}</button>
       </form>
       <p className="muted center">{t.auth.forgot}</p>
       <p className="center"><Link to="/privacidad">{t.auth.privacy}</Link></p>

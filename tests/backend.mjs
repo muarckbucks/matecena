@@ -68,6 +68,16 @@ export async function seedUser(db, username, p, t, role) {
   return id
 }
 
+/** Etiqueta todos los tests, como haría un administrador. */
+export async function labelAll(db) {
+  await db.exec(`
+    insert into comment_tags (topic, name_es, name_va)
+      select distinct top_topic, top_comment, top_comment from tests where top_tag_id is null on conflict do nothing;
+    update tests t set dealbreaker_reviewed = true, top_tag_id = coalesce(top_tag_id,
+      (select id from comment_tags g where g.topic = t.top_topic and lower(g.name_es) = lower(t.top_comment)));
+    select private.recompute_all();`)
+}
+
 export async function seed(db) {
   await seedUser(db, 'jefa', { full_name: 'Jefa Matedancer', birth_year: 2001 }, { top_comment: 'Rugby' }, 'superadmin')
   await seedUser(db, 'lucia', { full_name: 'Lucía Ferrer Gómez', birth_year: 2004 }, {})
@@ -79,6 +89,7 @@ export async function seed(db) {
 if (import.meta.main) {
   const db = await createDb()
   await seed(db)
+  await labelAll(db)
   createServer(async (req, res) => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
     if (req.method === 'OPTIONS') return res.writeHead(204, cors).end()
