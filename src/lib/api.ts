@@ -1,0 +1,145 @@
+import { supabase } from './supabase'
+
+export const TOPICS = ['reading', 'music', 'friends', 'sport', 'party', 'studies', 'films', 'family', 'fashion'] as const
+export const VALUES = ['honesty', 'loyalty', 'humor', 'equality', 'future', 'communication', 'intimacy'] as const
+export const DEPARTMENTS = ['analysis', 'algebra', 'geometry', 'statistics', 'applied'] as const
+export const TRAITS = [
+  'intro_extro', 'sensitive_cold', 'rational_emotional', 'open_reserved', 'jealous_calm',
+  'competitive_easygoing', 'impulsive_reflective', 'affectionate_distant', 'traditional_modern',
+] as const
+export const COURSES = ['1', '2', '3', '4', '5', 'master', 'phd'] as const
+export const GENDERS = ['man', 'woman', 'nonbinary', 'undisclosed', 'other'] as const
+export const ORIENTATIONS = ['hetero', 'homo', 'bi', 'pan', 'ace', 'other', 'undisclosed'] as const
+export const STATUSES = ['single', 'couple', 'complicated'] as const
+
+export type Topic = (typeof TOPICS)[number]
+export type Value = (typeof VALUES)[number]
+export type Department = (typeof DEPARTMENTS)[number]
+export type Trait = (typeof TRAITS)[number]
+export type Course = (typeof COURSES)[number]
+export type Gender = (typeof GENDERS)[number]
+export type Orientation = (typeof ORIENTATIONS)[number]
+export type Status = (typeof STATUSES)[number]
+export type Role = 'admin' | 'superadmin' | null
+
+export interface Profile {
+  full_name: string
+  birth_year: number
+  course: Course
+  orientation: Orientation
+  orientation_other: string | null
+  gender: Gender
+  gender_other: string | null
+  status: Status
+}
+export interface TestAnswers {
+  importance: Record<Topic, number>
+  top_topic: Topic
+  top_comment: string
+  value_order: Value[]
+  departments: Department[]
+  traits: Record<Trait, 'a' | 'b'>
+  dealbreaker: string
+}
+export interface Account {
+  id: string
+  username: string
+  role: Role
+  profile: Profile | null
+  test: TestAnswers | null
+}
+export type Row =
+  | { pos: number; pct: number; state: 'locked' | 'gift' }
+  | { pos: number; pct: number; state: 'open'; id: string; name: string }
+export interface Ranking {
+  event_at: string
+  now: string
+  rows: Row[]
+}
+export type Best =
+  | { kind: 'topic'; key: Topic }
+  | { kind: 'value'; key: Value }
+  | { kind: 'department'; key: Department }
+  | { kind: 'trait'; key: Trait; side: 'a' | 'b' }
+  | { kind: 'year' }
+  | null
+export interface FilterValues {
+  gender: Gender | ''
+  orientation: Orientation | ''
+  status: Status | ''
+}
+export interface Gift { id: string; name: string; pct: number; first: boolean }
+export interface Tag { id: number; es: string; va: string }
+export interface Answer { id: string; name: string; text: string; reviewed: boolean; tags: number[] }
+export interface CommentPair {
+  a: string; b: string; topic: Topic
+  name_a: string; name_b: string; comment_a: string; comment_b: string
+  pct: number | null
+}
+export interface UserRow { id: string; username: string; role: Role; name: string | null; has_test: boolean }
+
+/** El mensaje es un código que las traducciones saben explicar. */
+export class ApiError extends Error {}
+
+async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(name, args)
+  if (error) throw new ApiError(error.message)
+  return data as T
+}
+
+const filterArgs = (f: FilterValues) => ({
+  p_gender: f.gender || null,
+  p_orientation: f.orientation || null,
+  p_status: f.status || null,
+})
+
+const email = (username: string) => `${username.trim().toLowerCase()}@users.matecena.es`
+
+export const api = {
+  async signUp(username: string, password: string) {
+    const { data, error } = await supabase.auth.signUp({ email: email(username), password })
+    if (error) throw new ApiError(error.code ?? 'unknown')
+    if (!data.session) throw new ApiError('user_already_exists')
+  },
+  async signIn(username: string, password: string) {
+    const { error } = await supabase.auth.signInWithPassword({ email: email(username), password })
+    if (error) throw new ApiError(error.code ?? 'unknown')
+  },
+  signOut: () => supabase.auth.signOut({ scope: 'local' }),
+  async changePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw new ApiError(error.code ?? 'unknown')
+  },
+
+  me: () => rpc<Account | null>('get_me'),
+  submitProfile: (p: Profile) => rpc<void>('submit_profile', { p: { ...p, consent: true } }),
+  submitTest: (p: TestAnswers) => rpc<void>('submit_test', { p }),
+  ranking: (f: FilterValues) => rpc<Ranking>('get_ranking', filterArgs(f)),
+  userProfile: (id: string) =>
+    rpc<{ profile: Profile; pos: number; pct: number; best: Best }>('get_user_profile', { p_id: id }),
+  openGift: () => rpc<Gift>('open_gift'),
+
+  admin: {
+    users: () => rpc<UserRow[]>('admin_list_users'),
+    user: (id: string) => rpc<Account | null>('admin_get_user', { p_id: id }),
+    saveProfile: (id: string, p: Profile) => rpc<void>('admin_save_profile', { p_id: id, p }),
+    saveTest: (id: string, p: TestAnswers) => rpc<void>('admin_save_test', { p_id: id, p }),
+    ranking: (id: string, f: FilterValues) =>
+      rpc<{ pos: number; id: string; name: string; pct: number }[]>('admin_ranking', { p_id: id, ...filterArgs(f) }),
+    answers: () => rpc<{ tags: Tag[]; answers: Answer[] }>('admin_list_answers'),
+    tagAnswer: (id: string, tags: number[]) => rpc<void>('admin_tag_answer', { p_id: id, p_tags: tags }),
+    addTag: (es: string, va: string) => rpc<number>('admin_add_tag', { p_es: es, p_va: va }),
+    deleteTag: (id: number) => rpc<void>('admin_delete_tag', { p_id: id }),
+    comments: (reviewed: boolean) =>
+      rpc<{ total: number; pairs: CommentPair[] }>('admin_list_comments', { p_reviewed: reviewed }),
+    reviewComment: (a: string, b: string, pct: number) =>
+      rpc<void>('admin_review_comment', { p_a: a, p_b: b, p_pct: pct }),
+    event: () => rpc<string>('admin_get_event'),
+    setEvent: (at: string) => rpc<void>('admin_set_event', { p_at: at }),
+    setRole: (id: string, admin: boolean) => rpc<void>('admin_set_role', { p_id: id, p_admin: admin }),
+    async account(body: { action: 'reset_password' | 'delete_account'; id: string; password?: string }) {
+      const { error } = await supabase.functions.invoke('admin-users', { body })
+      if (error) throw new ApiError(error.context?.status === 403 ? 'forbidden' : 'unknown')
+    },
+  },
+}

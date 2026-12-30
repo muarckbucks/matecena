@@ -1,0 +1,226 @@
+import { test as base, expect } from '@playwright/test'
+import { createDb } from './db.mjs'
+import { handle, seed, seedUser } from './backend.mjs'
+
+const test = base.extend({
+  // Cada prueba tiene su propia base de datos. `sent` guarda todo lo que recibe el navegador.
+  backend: async ({ page }, use) => {
+    const db = await createDb()
+    await seed(db)
+    const sent = []
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.route('http://localhost:54999/**', async (route) => {
+      const r = route.request()
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+      if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+      const [status, out] = await handle(db, r.method(), r.url(), r.headers(), r.postDataJSON())
+      const body = JSON.stringify(out)
+      sent.push(body)
+      await route.fulfill({ status, headers: cors, contentType: 'application/json', body: status === 204 ? '' : body })
+    })
+    await use({ db, sent })
+    expect(errors).toEqual([])
+    await db.close()
+  },
+})
+const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true })
+const noOverflow = async (page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+const login = async (page, user, password = 'password') => {
+  await page.goto('/')
+  await page.getByLabel('Usuario').fill(user)
+  await page.getByLabel('Contraseña').fill(password)
+  await page.locator('form').getByRole('button', { name: 'Iniciar sesión' }).click()
+}
+
+test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, backend }) => {
+  await page.goto('/')
+  await shot(page, '01-login')
+  await page.getByRole('button', { name: 'Crear cuenta' }).first().click()
+  await page.getByLabel('Usuario').fill('marta')
+  await page.getByLabel('Contraseña').fill('contrasenya')
+  await page.locator('form').getByRole('button', { name: 'Crear cuenta' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Crea tu perfil' })).toBeVisible()
+  // Ranking ensombrecido hasta hacer el test
+  await page.getByRole('link', { name: 'Ranking' }).click()
+  await page.getByRole('button', { name: /Primero tienes que hacer/ }).click()
+  await shot(page, '02-ensombrecido')
+  await page.getByRole('button', { name: 'Hacer el test', exact: true }).click()
+  await page.getByRole('link', { name: 'Crear mi perfil' }).click()
+
+  await page.getByLabel('Nombre completo').fill('Marta Nueva')
+  await page.getByLabel('Año de nacimiento').fill('2004')
+  await page.getByLabel('Curso').selectOption('3')
+  await page.getByLabel('Género').selectOption('other')
+  await page.getByLabel('Escribe cuál').fill('agénero')
+  await page.getByRole('combobox', { name: 'Orientación sexual' }).selectOption('undisclosed')
+  await page.getByLabel('Situación').selectOption('single')
+  await page.getByRole('checkbox').check()
+  await shot(page, '03-perfil')
+  await noOverflow(page)
+  await page.getByRole('button', { name: 'Finalizar' }).click()
+  await expect(page.getByRole('dialog')).toContainText('contacta con algún matedancer')
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await page.getByRole('button', { name: 'Finalizar' }).click()
+  await page.getByRole('button', { name: 'Sí, enviar' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Test de compatibilidad' })).toBeVisible()
+  await page.getByRole('button', { name: 'Finalizar' }).click()
+  await expect(page.getByRole('alert')).toContainText('pregunta 1, pregunta 2')
+  const scales = page.locator('.scale')
+  for (let i = 0; i < 9; i++) await scales.nth(i).getByText(i === 3 ? '9' : '5', { exact: true }).click()
+  await page.locator('.top-topic').getByText('Deporte').click()
+  await page.getByLabel(/Concreta un poco/).fill('baloncesto')
+  await page.reload() // el borrador sobrevive
+  await expect(page.getByLabel(/Concreta un poco/)).toHaveValue('baloncesto')
+  for (const v of ['Honestidad', 'Lealtad', 'Humor', 'Igualdad', 'Tener planes de futuro', 'Comunicación', 'Intimidad y afecto']) {
+    await page.locator('.order').getByRole('button', { name: v }).click()
+  }
+  await page.locator('#q3').getByText('Análisis').click()
+  await page.locator('#q3').getByText('Álgebra').click()
+  await expect(page.locator('#q3').getByLabel('Geometría')).toBeDisabled()
+  for (let i = 0; i < 9; i++) await page.locator('.versus').nth(i).locator('label').first().click()
+  await page.locator('textarea').fill('Las mentiras')
+  await shot(page, '04-test')
+  await noOverflow(page)
+  await page.getByRole('button', { name: 'Finalizar' }).click()
+  await page.getByRole('button', { name: 'Sí, enviar' }).click()
+
+  // Lucía es su top 1: no puede aparecer en nada de lo recibido
+  await expect(page.locator('.rank-row')).toHaveCount(5)
+  await expect(page.locator('.rank-row').first()).toContainText('Nombre oculto')
+  await expect(page.locator('.rank-row').first()).toContainText('100%')
+  expect((await page.locator('.rank-row').first().boundingBox()).height).toBeLessThan(110)
+  await shot(page, '05-ranking')
+  await noOverflow(page)
+  await page.getByLabel('Género').selectOption('man')
+  await expect(page.locator('.rank-row')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Quitar filtros' }).click()
+  await page.getByRole('link', { name: 'Pau Martínez i Soler' }).click()
+  await expect(page.getByText('Los dos habéis puntuado muy alto: deporte.')).toBeVisible()
+  await shot(page, '06-persona')
+  const lucia = (await backend.db.query(`select id from auth.users where email like 'lucia@%'`)).rows[0].id
+  await page.goto(`/#/persona/${lucia}`)
+  await expect(page.getByRole('alert')).toContainText('No hemos encontrado este perfil')
+  await page.getByRole('link', { name: 'Ranking' }).click()
+  await expect(page.locator('.rank-row')).toHaveCount(5)
+
+  // Llega la hora con la página abierta: el candado pasa a regalo sin recargar
+  await backend.db.query(`update settings set event_at = now() + interval '3 seconds'`)
+  await page.reload()
+  await expect(page.getByText('Nombre oculto')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Abre tu regalo/ })).toBeVisible({ timeout: 10_000 })
+  await shot(page, '07-regalo')
+  expect(backend.sent.length).toBeGreaterThan(10)
+  expect(backend.sent.filter((b) => b.includes('Lucía') || b.includes(lucia))).toEqual([])
+
+  await page.getByRole('button', { name: /Abre tu regalo/ }).click()
+  await expect(page.getByRole('dialog').getByText('Lucía Ferrer Gómez')).toBeHidden()
+  await expect(page.getByRole('dialog').getByText('Lucía Ferrer Gómez')).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('.big-heart')).toContainText('100%')
+  await page.waitForTimeout(600)
+  await shot(page, '08-revelado')
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+  await page.reload()
+  await expect(page.locator('.rank-row').first().getByRole('link', { name: 'Lucía Ferrer Gómez' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.locator('.rank-row').first().getByRole('link').click()
+  await expect(page.getByRole('heading', { name: 'Lucía Ferrer Gómez' })).toBeVisible()
+
+  // Perfil y test, en solo lectura
+  await page.getByRole('link', { name: 'Perfil', exact: true }).click()
+  await expect(page.getByText('agénero')).toBeVisible()
+  await expect(page.getByLabel('Nombre completo')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Test' }).click()
+  await expect(page.locator('textarea')).toBeDisabled()
+})
+
+test('valenciano, errores de acceso y cambio de contraseña', async ({ page, backend }) => {
+  await login(page, 'lucia', 'incorrecta')
+  await expect(page.getByRole('alert')).toContainText('no son correctos')
+  await page.getByRole('button', { name: 'Canvia a valencià' }).click()
+  await expect(page.getByText('edició Sant Valentí')).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('no són correctes')
+  await page.getByRole('button', { name: 'Crea un compte' }).first().click()
+  await page.getByLabel('Usuari').fill('lucia')
+  await page.getByLabel('Contrasenya').fill('password')
+  await page.locator('form').getByRole('button').click()
+  await expect(page.getByRole('alert')).toContainText('ja existix')
+  await page.getByRole('button', { name: 'Inicia sessió' }).click()
+  await page.locator('form').getByRole('button').click()
+  await expect(page.getByRole('heading', { name: 'El teu rànquing' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ca-valencia')
+  await shot(page, '09-ranking-va')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'El teu rànquing' })).toBeVisible()
+  await page.getByRole('link', { name: 'Perfil' }).click()
+  await page.getByText('Canvia la contrasenya').click()
+  await page.getByLabel('Contrasenya nova').fill('nova-clau-1')
+  await page.getByRole('button', { name: 'Guarda' }).click()
+  await expect(page.getByText('Guardat')).toBeVisible()
+  expect((await backend.db.query(`select password from auth.users where email like 'lucia@%'`)).rows[0].password).toBe('nova-clau-1')
+  // Sin rol, el panel no existe
+  await page.goto('/#/admin')
+  await expect(page.getByRole('heading', { name: 'El teu rànquing' })).toBeVisible()
+  await page.getByRole('link', { name: 'Perfil' }).click()
+  await page.getByRole('button', { name: 'Tanca la sessió' }).click()
+  await expect(page.getByRole('button', { name: 'Inicia sessió' }).first()).toBeVisible()
+})
+
+test('panel de administración', async ({ page, backend }) => {
+  const { db } = backend
+  await seedUser(db, 'sinperfil')
+  await login(page, 'jefa')
+  await page.getByRole('link', { name: 'Perfil', exact: true }).click()
+  await page.getByRole('link', { name: 'Panel de administración' }).click()
+  await expect(page.locator('.rank-row')).toHaveCount(6)
+  await noOverflow(page)
+  await shot(page, '10-admin')
+
+  await page.getByRole('link', { name: 'Respuestas' }).click()
+  await expect(page.locator('article')).toHaveCount(5)
+  await page.locator('article').first().getByText('Mentiras').click()
+  await shot(page, '11-respuestas')
+  await page.locator('article').first().getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.locator('article')).toHaveCount(4)
+  expect((await db.query('select count(*)::int n from answer_tags')).rows[0].n).toBe(1)
+
+  await page.getByRole('link', { name: 'Comentarios' }).click()
+  const pairs = page.locator('article')
+  const n = (await db.query(`select count(*)::int n from tests x join tests y on x.user_id < y.user_id
+    where lower(x.top_comment) <> lower(y.top_comment)`)).rows[0].n
+  await expect(pairs).toHaveCount(n)
+  await noOverflow(page)
+  await shot(page, '12-comentarios')
+  await pairs.first().getByRole('button', { name: '75%' }).click()
+  await expect(pairs).toHaveCount(n - 1)
+
+  await page.getByRole('link', { name: 'Evento' }).click()
+  await expect(page.getByLabel('Fecha y hora')).toHaveValue('2027-02-14T20:00')
+  await page.getByLabel('Fecha y hora').fill('2027-02-13T19:30')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByText('Guardado')).toBeVisible()
+  expect((await db.query('select event_at from settings')).rows[0].event_at.toISOString()).toBe('2027-02-13T18:30:00.000Z')
+
+  await page.getByRole('link', { name: 'Usuarios' }).click()
+  await page.getByLabel(/Buscar/).fill('noa')
+  await page.getByRole('link', { name: 'Noa Vidal' }).click()
+  await expect(page.locator('.rank-row')).toHaveCount(4)
+  await page.getByLabel('Género').first().selectOption('woman')
+  await expect(page.locator('.rank-row')).toHaveCount(2)
+  await page.getByText('Perfil', { exact: true }).first().click()
+  await page.getByLabel('Nombre completo').fill('Noa Vidal Pons')
+  await page.locator('form').filter({ hasText: 'Nombre completo' }).getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByText('Guardado')).toBeVisible()
+  await page.getByRole('button', { name: 'Hacer admin' }).click()
+  await expect(page.getByRole('button', { name: 'Quitar admin' })).toBeVisible()
+  await page.getByLabel(/Cambiar su contraseña/).fill('temporal-1')
+  await page.locator('form').filter({ hasText: 'Cambiar su contraseña' }).getByRole('button').click()
+  await expect.poll(async () => (await db.query(`select password from auth.users where email like 'noa@%'`)).rows[0].password).toBe('temporal-1')
+  await shot(page, '13-usuario')
+  await page.getByRole('button', { name: 'Borrar cuenta' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Borrar cuenta' }).click()
+  await expect(page.locator('.rank-row')).toHaveCount(5)
+})
