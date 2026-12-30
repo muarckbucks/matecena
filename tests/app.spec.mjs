@@ -315,3 +315,15 @@ test('incidencias, del perfil al histórico', async ({ page, backend }) => {
   await expect(page.locator('.message')).toContainText('Resuelto')
   await expect(page.locator('.message')).toContainText('Ya está cambiado')
 })
+
+test('una página de una versión anterior pide recargar', async ({ page, backend }) => {
+  await labelAll(backend.db)
+  await login(page, 'pau')
+  await expect(page.locator('.rank-row').first()).toBeVisible()
+  await page.route('**/rpc/get_ranking', (r) => r.fulfill({
+    status: 404, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
+    body: JSON.stringify({ code: 'PGRST202', message: 'Could not find the function', details: null, hint: null }),
+  }))
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Recarga la página')
+})

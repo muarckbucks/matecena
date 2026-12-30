@@ -172,6 +172,7 @@ export const va: Dict = {
     incident_changed: 'Esta incidència ha canviat: pot ser que una altra persona ja l’estiga gestionant.',
     invalid_bonus: 'Els punts extra han d’estar entre 0 i 440.',
     invalid_tag: 'Ompli els dos noms. L’etiqueta no pot existir ja.',
+    outdated: 'La web s’ha actualitzat. Recarrega la pàgina per a continuar.',
     unknown: 'Alguna cosa ha fallat. Comprova la connexió i torna-ho a provar.',
   },
 }

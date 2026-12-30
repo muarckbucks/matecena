@@ -95,7 +95,8 @@ export class ApiError extends Error {}
 
 async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args)
-  if (error) throw new ApiError(error.message)
+  // PGRST202: la función ya no existe así; esta página es de una versión anterior.
+  if (error) throw new ApiError(error.code === 'PGRST202' ? 'outdated' : error.message)
   return data as T
 }
 

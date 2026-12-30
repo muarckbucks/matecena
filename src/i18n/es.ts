@@ -178,6 +178,7 @@ export const es = {
     incident_changed: 'Esta incidencia ha cambiado: puede que otra persona ya la esté gestionando.',
     invalid_bonus: 'Los puntos extra tienen que estar entre 0 y 440.',
     invalid_tag: 'Rellena los dos nombres. La etiqueta no puede existir ya.',
+    outdated: 'La web se ha actualizado. Recarga la página para seguir.',
     unknown: 'Algo ha fallado. Comprueba la conexión y vuelve a intentarlo.',
   } as Record<string, string> & { unknown: string },
 }
