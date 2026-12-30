@@ -159,9 +159,10 @@ export const es = {
   privacy: {
     title: 'Privacidad',
     items: [
+      ['Quiénes somos', 'Esto lo hemos hecho entre un grupo reducido de matedancing con la intención de hacer fiesta en la próxima matecena. No tenemos ninguna intención de entrometernos en la vida de la gente.'],
       ['Qué guardamos', 'Tu usuario, tu contraseña cifrada, los datos de tu perfil, tus respuestas al test y los mensajes que mandes a los matedancers.'],
       ['Para qué', 'Solo para calcular la compatibilidad entre participantes y enseñarte el ranking. No hay publicidad ni análisis de uso.'],
-      ['Quién ve tu perfil', 'Cualquier persona registrada que haya hecho el test: nombre, año de nacimiento, curso, género, orientación sexual y situación. El registro está abierto a todo el mundo. Puede haber cuentas de la organización que vean el ranking sin aparecer en él.'],
+      ['Quién ve tu perfil', 'Cualquier persona registrada que haya hecho el test: nombre, año de nacimiento, curso, género, orientación sexual y situación. El registro está abierto a todo el mundo.'],
       ['Quién ve tu test', 'Los administradores ven todas tus respuestas. Los demás solo ven el porcentaje y aquello en lo que más coincidís.'],
       ['Datos sensibles', 'La orientación sexual es un dato especialmente protegido. Puedes elegir «Prefiero no decirlo» y participar igual.'],
       ['Dónde', 'En Supabase, el proveedor de la base de datos. La web se sirve desde GitHub Pages.'],

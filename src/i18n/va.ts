@@ -153,9 +153,10 @@ export const va: Dict = {
   privacy: {
     title: 'Privacitat',
     items: [
+      ['Qui som', 'Açò ho hem fet entre un grup reduït de matedancing amb la intenció de fer festa en la pròxima matecena. No tenim cap intenció d’entremetre’ns en la vida de la gent.'],
       ['Què guardem', 'El teu usuari, la teua contrasenya xifrada, les dades del teu perfil, les teues respostes al test i els missatges que envies als matedancers.'],
       ['Per a què', 'Només per a calcular la compatibilitat entre participants i mostrar-te el rànquing. No hi ha publicitat ni anàlisi d’ús.'],
-      ['Qui veu el teu perfil', 'Qualsevol persona registrada que haja fet el test: nom, any de naixement, curs, gènere, orientació sexual i situació. El registre està obert a tot el món. Pot haver-hi comptes de l’organització que vegen el rànquing sense aparéixer-hi.'],
+      ['Qui veu el teu perfil', 'Qualsevol persona registrada que haja fet el test: nom, any de naixement, curs, gènere, orientació sexual i situació. El registre està obert a tot el món.'],
       ['Qui veu el teu test', 'Els administradors veuen totes les teues respostes. Els altres només veuen el percentatge i allò en què més coincidiu.'],
       ['Dades sensibles', 'L’orientació sexual és una dada especialment protegida. Pots triar «Preferisc no dir-ho» i participar igualment.'],
       ['On', 'En Supabase, el proveïdor de la base de dades. La web se servix des de GitHub Pages.'],
