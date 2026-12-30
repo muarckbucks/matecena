@@ -22,7 +22,7 @@ El backend de pruebas ejecuta las migraciones reales en un Postgres embebido e i
    ```sh
    npx supabase login
    npx supabase link --project-ref TU-PROYECTO
-   npx supabase db push
+   npx supabase db push --remote
    npx supabase functions deploy admin-users
    ```
 4. En GitHub, **Settings → Secrets and variables → Actions → Variables**: `VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY` (la clave pública, nunca la `service_role` ni la secreta).
