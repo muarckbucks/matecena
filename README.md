@@ -33,7 +33,7 @@ El backend de pruebas ejecuta las migraciones reales en un Postgres embebido e i
    select id, 'superadmin' from auth.users where email = 'TU-USUARIO@users.matecena.es';
    ```
 
-Antes del evento, comprueba que Supabase no ha pausado el proyecto por inactividad y revisa los límites de registros por IP: en la wifi de la facultad mucha gente comparte la misma.
+`keepalive.yml` consulta la base de datos cuatro veces al día para que Supabase no pause el proyecto gratuito. Aun así, compruébalo antes del evento y revisa los límites de registros por IP: en la wifi de la facultad mucha gente comparte la misma.
 
 ## Dónde está cada cosa
 
