@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorLine, Status } from '../components/layout'
-import { api, type Answer, type CommentPair, type Tag } from '../lib/api'
+import { api, type Answer, type Comment, type CommentTag, type Tag } from '../lib/api'
 import { useAction, useApp, useLoad } from '../lib/app'
 
 function Users() {
@@ -21,6 +21,7 @@ function Users() {
             <span className="who"><Link to={`/admin/usuario/${u.id}`}>{u.name ?? u.username}</Link><small>@{u.username}</small></span>
             <small>
               {[u.role && (u.role === 'superadmin' ? t.admin.roleSuper : t.admin.roleAdmin),
+                u.hidden && t.admin.hidden,
                 !u.name ? t.admin.noProfile : !u.has_test && t.admin.noTest].filter(Boolean).join(' · ')}
             </small>
           </li>
@@ -116,49 +117,82 @@ function Answers() {
   )
 }
 
-function PairCard({ pair: p, onSaved }: { pair: CommentPair; onSaved: () => void }) {
-  const { t } = useApp()
+function CommentCard({ comment: c, tags, onSaved }: { comment: Comment; tags: CommentTag[]; onSaved: () => void }) {
+  const { t, lang } = useApp()
   const { busy, error, run } = useAction()
+  const [es, setEs] = useState('')
+  const [va, setVa] = useState('')
+  const assign = async (fn: () => Promise<unknown>) => { if (await run(fn)) onSaved() }
   return (
     <article className="card stack">
-      <h3>{t.topics[p.topic]}</h3>
-      <div className="pair">
-        <div><small>{p.name_a}</small><p className="quote">{p.comment_a}</p></div>
-        <div><small>{p.name_b}</small><p className="quote">{p.comment_b}</p></div>
+      <div>
+        <h3><Link to={`/admin/usuario/${c.id}`}>{c.name}</Link></h3>
+        <p className="quote"><span className="muted">{t.topics[c.topic]}:</span> {c.text}</p>
       </div>
-      <div className="row">
-        {[0, 25, 50, 75, 100].map((n) => (
-          <button key={n} type="button" className="btn ghost small" disabled={busy} aria-pressed={p.pct === n}
-            onClick={async () => { if (await run(() => api.admin.reviewComment(p.a, p.b, n))) onSaved() }}>{n}%</button>
-        ))}
-        <form className="row" onSubmit={async (e) => {
+      {tags.length > 0 && (
+        <div className="row">
+          {tags.map((g) => (
+            <button key={g.id} type="button" className="btn ghost small" disabled={busy} aria-pressed={c.tag === g.id}
+              onClick={() => assign(() => api.admin.tagComment(c.id, g.id))}>{g[lang]}</button>
+          ))}
+        </div>
+      )}
+      <details>
+        <summary>{t.admin.newTag}</summary>
+        <form className="stack" onSubmit={(e) => {
           e.preventDefault()
-          const n = Number(new FormData(e.currentTarget).get('pct'))
-          if (await run(() => api.admin.reviewComment(p.a, p.b, n))) onSaved()
+          void assign(async () => api.admin.tagComment(c.id, await api.admin.addCommentTag(c.topic, es, va)))
         }}>
-          <input name="pct" type="number" min={0} max={100} required defaultValue={p.pct ?? ''} aria-label="%" className="num" />
-          <button className="btn small" disabled={busy}>{t.common.save}</button>
+          <label>{t.admin.tagEs}<input required maxLength={60} value={es} onChange={(e) => setEs(e.target.value)} /></label>
+          <label>{t.admin.tagVa}<input required maxLength={60} value={va} onChange={(e) => setVa(e.target.value)} /></label>
+          <button className="btn" disabled={busy}>{t.admin.createAssign}</button>
         </form>
-      </div>
+      </details>
       <ErrorLine>{error}</ErrorLine>
     </article>
+  )
+}
+
+function CommentTags({ tags, onChanged }: { tags: CommentTag[]; onChanged: () => void }) {
+  const { t, lang } = useApp()
+  const { error, run } = useAction()
+  const [deleting, setDeleting] = useState<CommentTag | null>(null)
+  if (!tags.length) return null
+  return (
+    <details className="card">
+      <summary>{t.admin.tags}</summary>
+      <div className="chips">
+        {tags.map((g) => (
+          <span key={g.id} className="tag">{t.topics[g.topic]}: {g[lang]}
+            <button type="button" aria-label={t.admin.deleteTag(g[lang])} onClick={() => setDeleting(g)}>×</button>
+          </span>
+        ))}
+      </div>
+      <ErrorLine>{error}</ErrorLine>
+      {deleting && (
+        <ConfirmDialog danger title={`${t.admin.deleteTag(deleting[lang])}?`} body={t.admin.deleteTagBody} yes={t.admin.delete}
+          onYes={async () => { if (await run(() => api.admin.deleteCommentTag(deleting.id))) onChanged() }}
+          onClose={() => setDeleting(null)} />
+      )}
+    </details>
   )
 }
 
 function Comments() {
   const { t } = useApp()
   const [reviewed, setReviewed] = useState(false)
-  const { data, error, refresh } = useLoad(() => api.admin.comments(reviewed), String(reviewed))
+  const { data, error, refresh } = useLoad(api.admin.comments, '')
+  if (!data) return <Status error={error} retry={refresh} />
+  const rows = data.comments.filter((c) => (c.tag !== null) === reviewed)
   return (
     <>
       <p className="muted">{t.admin.commentsHelp}</p>
+      <CommentTags tags={data.tags} onChanged={refresh} />
       <Reviewed value={reviewed} onChange={setReviewed} />
-      {!data ? <Status error={error} retry={refresh} /> : (
-        <>
-          <p className="muted">{data.total ? t.admin.showing(data.pairs.length, data.total) : t.admin.nothing}</p>
-          {data.pairs.map((p) => <PairCard key={`${p.a}${p.b}${p.pct}`} pair={p} onSaved={refresh} />)}
-        </>
-      )}
+      {rows.length === 0 && <p className="muted">{t.admin.nothing}</p>}
+      {rows.map((c) => (
+        <CommentCard key={c.id} comment={c} tags={data.tags.filter((g) => g.topic === c.topic)} onSaved={refresh} />
+      ))}
     </>
   )
 }

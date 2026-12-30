@@ -35,7 +35,7 @@ function Take() {
       <ErrorLine>{tried && left.length ? t.test.missing(left) : error}</ErrorLine>
       <button type="button" className="btn" disabled={busy} onClick={finish}>{t.test.finish}</button>
       {asking && (
-        <ConfirmDialog title={t.confirm.title} body={t.confirm.body} yes={t.confirm.yes}
+        <ConfirmDialog wait={5} title={t.confirm.title} body={t.confirm.body} yes={t.confirm.yes}
           onYes={send} onClose={() => setAsking(false)} />
       )}
     </>

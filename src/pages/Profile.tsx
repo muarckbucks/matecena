@@ -31,7 +31,7 @@ function Create() {
         <button className="btn" disabled={busy}>{t.profile.finish}</button>
       </ProfileForm>
       {asking && (
-        <ConfirmDialog title={t.confirm.title} body={t.confirm.body} yes={t.confirm.yes}
+        <ConfirmDialog wait={5} title={t.confirm.title} body={t.confirm.body} yes={t.confirm.yes}
           onYes={send} onClose={() => setAsking(false)} />
       )}
     </>
@@ -82,6 +82,7 @@ export function Profile() {
           <p className="muted">{t.profile.readonly}</p>
         </>
       ) : <Create />}
+      {me!.hidden && <p className="muted">{t.profile.hidden}</p>}
       {me!.role && <Link className="btn ghost" to="/admin">{t.profile.admin}</Link>}
       <ChangePassword />
       <div className="row between">

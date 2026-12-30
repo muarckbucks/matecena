@@ -27,6 +27,15 @@ const test = base.extend({
 const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true })
 const noOverflow = async (page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+const confirmAfterWait = async (page) => {
+  const yes = page.getByRole('button', { name: /Sí, enviar/ })
+  await expect(yes).toHaveText('Sí, enviar (5)')
+  await expect(yes).toBeDisabled()
+  const start = Date.now()
+  await expect(yes).toBeEnabled({ timeout: 8000 })
+  expect(Date.now() - start).toBeGreaterThan(4000)
+  await yes.click()
+}
 const login = async (page, user, password = 'password') => {
   await page.goto('/')
   await page.getByLabel('Usuario').fill(user)
@@ -64,7 +73,7 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await expect(page.getByRole('dialog')).toContainText('contacta con algún matedancer')
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await page.getByRole('button', { name: 'Finalizar' }).click()
-  await page.getByRole('button', { name: 'Sí, enviar' }).click()
+  await confirmAfterWait(page)
 
   await expect(page.getByRole('heading', { name: 'Test de compatibilidad' })).toBeVisible()
   await page.getByRole('button', { name: 'Finalizar' }).click()
@@ -86,7 +95,7 @@ test('recorrido completo en castellano, sin filtrar el top 1', async ({ page, ba
   await shot(page, '04-test')
   await noOverflow(page)
   await page.getByRole('button', { name: 'Finalizar' }).click()
-  await page.getByRole('button', { name: 'Sí, enviar' }).click()
+  await confirmAfterWait(page)
 
   // Lucía es su top 1: no puede aparecer en nada de lo recibido
   await expect(page.locator('.rank-row')).toHaveCount(5)
@@ -188,14 +197,18 @@ test('panel de administración', async ({ page, backend }) => {
   expect((await db.query('select count(*)::int n from answer_tags')).rows[0].n).toBe(1)
 
   await page.getByRole('link', { name: 'Comentarios' }).click()
-  const pairs = page.locator('article')
-  const n = (await db.query(`select count(*)::int n from tests x join tests y on x.user_id < y.user_id
-    where lower(x.top_comment) <> lower(y.top_comment)`)).rows[0].n
-  await expect(pairs).toHaveCount(n)
+  const cards = page.locator('article')
+  await expect(cards).toHaveCount(5)
+  await cards.first().getByText('Nueva etiqueta').click()
+  await cards.first().getByLabel('En castellano').fill('Baloncesto')
+  await cards.first().getByLabel('En valenciano').fill('Bàsquet')
   await noOverflow(page)
   await shot(page, '12-comentarios')
-  await pairs.first().getByRole('button', { name: '75%' }).click()
-  await expect(pairs).toHaveCount(n - 1)
+  await cards.first().getByRole('button', { name: 'Crear y asignar' }).click()
+  await expect(cards).toHaveCount(4)
+  await cards.first().getByRole('button', { name: 'Baloncesto', exact: true }).click()
+  await expect(cards).toHaveCount(3)
+  expect((await db.query('select count(*)::int n from tests where top_tag_id is not null')).rows[0].n).toBe(2)
 
   await page.getByRole('link', { name: 'Evento' }).click()
   await expect(page.getByLabel('Fecha y hora')).toHaveValue('2027-02-14T20:00')
@@ -208,6 +221,13 @@ test('panel de administración', async ({ page, backend }) => {
   await page.getByLabel(/Buscar/).fill('noa')
   await page.getByRole('link', { name: 'Noa Vidal' }).click()
   await expect(page.locator('.rank-row')).toHaveCount(4)
+  await noOverflow(page)
+  await page.getByRole('button', { name: 'Puntos extra para Noa Vidal y Joan Climent' }).click()
+  await page.getByRole('spinbutton', { name: 'Puntos extra' }).fill('400')
+  await shot(page, '14-puntos')
+  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.locator('.rank-row').first()).toContainText('Joan Climent')
+  await expect(page.locator('.rank-row').first()).toContainText('+400')
   await page.getByLabel('Género').first().selectOption('woman')
   await expect(page.locator('.rank-row')).toHaveCount(2)
   await page.getByText('Perfil', { exact: true }).first().click()
@@ -220,6 +240,8 @@ test('panel de administración', async ({ page, backend }) => {
   await page.locator('form').filter({ hasText: 'Cambiar su contraseña' }).getByRole('button').click()
   await expect.poll(async () => (await db.query(`select password from auth.users where email like 'noa@%'`)).rows[0].password).toBe('temporal-1')
   await shot(page, '13-usuario')
+  await page.getByRole('button', { name: 'Ocultar en los rankings' }).click()
+  await expect(page.getByText('@noa · Admin · Oculto')).toBeVisible()
   await page.getByRole('button', { name: 'Borrar cuenta' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Borrar cuenta' }).click()
   await expect(page.locator('.rank-row')).toHaveCount(5)

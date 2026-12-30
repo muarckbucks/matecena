@@ -45,6 +45,7 @@ export interface Account {
   id: string
   username: string
   role: Role
+  hidden: boolean
   profile: Profile | null
   test: TestAnswers | null
 }
@@ -71,12 +72,10 @@ export interface FilterValues {
 export interface Gift { id: string; name: string; pct: number; first: boolean }
 export interface Tag { id: number; es: string; va: string }
 export interface Answer { id: string; name: string; text: string; reviewed: boolean; tags: number[] }
-export interface CommentPair {
-  a: string; b: string; topic: Topic
-  name_a: string; name_b: string; comment_a: string; comment_b: string
-  pct: number | null
-}
-export interface UserRow { id: string; username: string; role: Role; name: string | null; has_test: boolean }
+export interface CommentTag extends Tag { topic: Topic }
+export interface Comment { id: string; name: string; topic: Topic; text: string; tag: number | null }
+export interface FullRow { pos: number; id: string; name: string; pct: number; bonus: number }
+export interface UserRow { id: string; username: string; role: Role; hidden: boolean; name: string | null; has_test: boolean }
 
 /** El mensaje es un código que las traducciones saben explicar. */
 export class ApiError extends Error {}
@@ -125,18 +124,22 @@ export const api = {
     saveProfile: (id: string, p: Profile) => rpc<void>('admin_save_profile', { p_id: id, p }),
     saveTest: (id: string, p: TestAnswers) => rpc<void>('admin_save_test', { p_id: id, p }),
     ranking: (id: string, f: FilterValues) =>
-      rpc<{ pos: number; id: string; name: string; pct: number }[]>('admin_ranking', { p_id: id, ...filterArgs(f) }),
+      rpc<FullRow[]>('admin_ranking', { p_id: id, ...filterArgs(f) }),
     answers: () => rpc<{ tags: Tag[]; answers: Answer[] }>('admin_list_answers'),
     tagAnswer: (id: string, tags: number[]) => rpc<void>('admin_tag_answer', { p_id: id, p_tags: tags }),
     addTag: (es: string, va: string) => rpc<number>('admin_add_tag', { p_es: es, p_va: va }),
     deleteTag: (id: number) => rpc<void>('admin_delete_tag', { p_id: id }),
-    comments: (reviewed: boolean) =>
-      rpc<{ total: number; pairs: CommentPair[] }>('admin_list_comments', { p_reviewed: reviewed }),
-    reviewComment: (a: string, b: string, pct: number) =>
-      rpc<void>('admin_review_comment', { p_a: a, p_b: b, p_pct: pct }),
+    comments: () => rpc<{ tags: CommentTag[]; comments: Comment[] }>('admin_list_comments'),
+    tagComment: (id: string, tag: number) => rpc<void>('admin_tag_comment', { p_id: id, p_tag: tag }),
+    addCommentTag: (topic: Topic, es: string, va: string) =>
+      rpc<number>('admin_add_comment_tag', { p_topic: topic, p_es: es, p_va: va }),
+    deleteCommentTag: (id: number) => rpc<void>('admin_delete_comment_tag', { p_id: id }),
+    setBonus: (a: string, b: string, points: number) =>
+      rpc<void>('admin_set_bonus', { p_a: a, p_b: b, p_points: points }),
     event: () => rpc<string>('admin_get_event'),
     setEvent: (at: string) => rpc<void>('admin_set_event', { p_at: at }),
     setRole: (id: string, admin: boolean) => rpc<void>('admin_set_role', { p_id: id, p_admin: admin }),
+    setHidden: (id: string, hidden: boolean) => rpc<void>('admin_set_hidden', { p_id: id, p_hidden: hidden }),
     async account(body: { action: 'reset_password' | 'delete_account'; id: string; password?: string }) {
       const { error } = await supabase.functions.invoke('admin-users', { body })
       if (error) throw new ApiError(error.context?.status === 403 ? 'forbidden' : 'unknown')
