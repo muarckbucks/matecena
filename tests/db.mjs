@@ -5,7 +5,15 @@ import { readdirSync, readFileSync } from 'node:fs'
 
 const dir = new URL('../supabase/migrations/', import.meta.url)
 
-export async function createDb() {
+/** Aplica las migraciones posteriores a `after` y hasta `until`, incluida. */
+export async function migrate(db, after = '', until = '9') {
+  for (const f of readdirSync(dir).sort()) {
+    const version = f.split('_')[0]
+    if (version > after && version <= until) await db.exec(readFileSync(new URL(f, dir), 'utf8'))
+  }
+}
+
+export async function createDb(until) {
   const db = await PGlite.create()
   await db.exec(`
     create role anon; create role authenticated;
@@ -18,7 +26,7 @@ export async function createDb() {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
   `)
-  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'))
+  await migrate(db, '', until)
   return db
 }
 

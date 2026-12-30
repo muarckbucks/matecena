@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Badge, Incidents } from '../components/Incidents'
 import { ErrorLine, Status } from '../components/layout'
 import { api, type Answer, type Comment, type CommentTag, type Tag } from '../lib/api'
 import { useAction, useApp, useLoad } from '../lib/app'
@@ -117,12 +118,14 @@ function Answers() {
   )
 }
 
-function CommentCard({ comment: c, tags, onSaved }: { comment: Comment; tags: CommentTag[]; onSaved: () => void }) {
+function CommentCard({ comment: c, tags, onChanged }: { comment: Comment; tags: CommentTag[]; onChanged: () => void }) {
   const { t, lang } = useApp()
   const { busy, error, run } = useAction()
+  const [chosen, setPicked] = useState(c.tags)
   const [es, setEs] = useState('')
   const [va, setVa] = useState('')
-  const assign = async (fn: () => Promise<unknown>) => { if (await run(fn)) onSaved() }
+  // Descarta las que se hayan borrado mientras tanto.
+  const picked = chosen.filter((x) => tags.some((g) => g.id === x))
   return (
     <article className="card stack">
       <div>
@@ -130,25 +133,34 @@ function CommentCard({ comment: c, tags, onSaved }: { comment: Comment; tags: Co
         <p className="quote"><span className="muted">{t.topics[c.topic]}:</span> {c.text}</p>
       </div>
       {tags.length > 0 && (
-        <div className="row">
+        <div className="chips">
           {tags.map((g) => (
-            <button key={g.id} type="button" className="btn ghost small" disabled={busy} aria-pressed={c.tag === g.id}
-              onClick={() => assign(() => api.admin.tagComment(c.id, g.id))}>{g[lang]}</button>
+            <label key={g.id} className="chip">
+              <input type="checkbox" checked={picked.includes(g.id)}
+                onChange={() => setPicked(picked.includes(g.id) ? picked.filter((x) => x !== g.id) : [...picked, g.id])} />
+              <span>{g[lang]}</span>
+            </label>
           ))}
         </div>
       )}
       <details>
         <summary>{t.admin.newTag}</summary>
-        <form className="stack" onSubmit={(e) => {
+        <form className="stack" onSubmit={async (e) => {
           e.preventDefault()
-          void assign(async () => api.admin.tagComment(c.id, await api.admin.addCommentTag(c.topic, es, va)))
+          const ok = await run(async () => {
+            const id = await api.admin.addCommentTag(c.topic, es, va)
+            setPicked([...picked, id])
+          })
+          if (ok) { setEs(''); setVa(''); onChanged() }
         }}>
           <label>{t.admin.tagEs}<input required maxLength={60} value={es} onChange={(e) => setEs(e.target.value)} /></label>
           <label>{t.admin.tagVa}<input required maxLength={60} value={va} onChange={(e) => setVa(e.target.value)} /></label>
-          <button className="btn" disabled={busy}>{t.admin.createAssign}</button>
+          <button className="btn ghost" disabled={busy}>{t.admin.createAssign}</button>
         </form>
       </details>
       <ErrorLine>{error}</ErrorLine>
+      <button type="button" className="btn" disabled={busy || (!picked.length && !c.tags.length)}
+        onClick={async () => { if (await run(() => api.admin.tagComment(c.id, picked))) onChanged() }}>{t.common.save}</button>
     </article>
   )
 }
@@ -183,7 +195,7 @@ function Comments() {
   const [reviewed, setReviewed] = useState(false)
   const { data, error, refresh } = useLoad(api.admin.comments, '')
   if (!data) return <Status error={error} retry={refresh} />
-  const rows = data.comments.filter((c) => (c.tag !== null) === reviewed)
+  const rows = data.comments.filter((c) => (c.tags.length > 0) === reviewed)
   return (
     <>
       <p className="muted">{t.admin.commentsHelp}</p>
@@ -191,7 +203,7 @@ function Comments() {
       <Reviewed value={reviewed} onChange={setReviewed} />
       {rows.length === 0 && <p className="muted">{t.admin.nothing}</p>}
       {rows.map((c) => (
-        <CommentCard key={c.id} comment={c} tags={data.tags.filter((g) => g.topic === c.topic)} onSaved={refresh} />
+        <CommentCard key={c.id} comment={c} tags={data.tags.filter((g) => g.topic === c.topic)} onChanged={refresh} />
       ))}
     </>
   )
@@ -227,16 +239,17 @@ function Event() {
   )
 }
 
-const SECTIONS = { usuarios: Users, respuestas: Answers, comentarios: Comments, evento: Event }
+const SECTIONS = { usuarios: Users, respuestas: Answers, comentarios: Comments, evento: Event, incidencias: Incidents }
 
 export function Admin() {
-  const { t } = useApp()
+  const { t, me } = useApp()
   const { section = 'usuarios' } = useParams()
   const Section = SECTIONS[section as keyof typeof SECTIONS] ?? Users
   return (
     <div className="stack">
       <h1>{t.admin.title}</h1>
-      <nav className="tabs four" aria-label={t.admin.title}>
+      <nav className="tabs three" aria-label={t.admin.title}>
+        <NavLink to="/admin/incidencias">{t.incidents.title} <Badge n={me!.alerts} /></NavLink>
         <NavLink to="/admin/usuarios">{t.admin.users}</NavLink>
         <NavLink to="/admin/respuestas">{t.admin.answers}</NavLink>
         <NavLink to="/admin/comentarios">{t.admin.comments}</NavLink>

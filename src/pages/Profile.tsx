@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Badge, Contact, MyIncidents } from '../components/Incidents'
 import { ErrorLine } from '../components/layout'
 import { emptyProfile, fromDraft, ProfileForm, ProfileView } from '../components/ProfileForm'
 import { api, ApiError } from '../lib/api'
@@ -82,7 +83,11 @@ export function Profile() {
         </>
       ) : <Create />}
       {me!.hidden && <p className="muted">{t.profile.hidden}</p>}
-      {me!.role && <Link className="btn ghost" to="/admin">{t.profile.admin}</Link>}
+      {me!.role && (
+        <Link className="btn ghost" to={me!.alerts ? '/admin/incidencias' : '/admin'}>{t.profile.admin} <Badge n={me!.alerts} /></Link>
+      )}
+      {me!.role && <MyIncidents />}
+      <Contact />
       <ChangePassword />
       <div className="row between">
         <Link to="/privacidad">{t.auth.privacy}</Link>

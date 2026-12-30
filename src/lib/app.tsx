@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { es, type Dict } from '../i18n/es'
 import { va } from '../i18n/va'
-import { api, type Account } from './api'
+import { api, type Me } from './api'
 import { supabase } from './supabase'
 
 export type Lang = 'es' | 'va'
@@ -10,7 +10,7 @@ interface AppState {
   t: Dict
   toggleLang: () => void
   /** undefined: cargando; null: sin sesión */
-  me: Account | null | undefined
+  me: Me | null | undefined
   loadError: unknown
   reload: () => Promise<void>
 }
@@ -19,7 +19,7 @@ export const useApp = () => useContext(Ctx)
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('lang') === 'va' ? 'va' : 'es'))
-  const [me, setMe] = useState<Account | null | undefined>()
+  const [me, setMe] = useState<Me | null | undefined>()
   const [loadError, setLoadError] = useState<unknown>(null)
   const t = lang === 'va' ? va : es
 
@@ -49,6 +49,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
     return () => data.subscription.unsubscribe()
   }, [reload])
+
+  // Los administradores ven los avisos nuevos sin recargar la página.
+  const isAdmin = !!me?.role
+  useEffect(() => {
+    if (!isAdmin) return
+    const check = () => { if (!document.hidden) void reload() }
+    const id = setInterval(check, 120_000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [isAdmin, reload])
 
   return (
     <Ctx.Provider value={{ lang, t, toggleLang: () => setLang(lang === 'es' ? 'va' : 'es'), me, loadError, reload }}>

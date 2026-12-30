@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { errorText, useApp } from '../lib/app'
+import { Badge } from './Incidents'
 import { Bat, Heart, Pig, ProfileIcon, RankingIcon, TestIcon } from './icons'
 
 export function Header() {
@@ -20,12 +21,12 @@ export function Header() {
 }
 
 export function BottomNav() {
-  const { t } = useApp()
+  const { t, me } = useApp()
   return (
     <nav className="nav" aria-label={t.nav.label}>
       <NavLink to="/test"><TestIcon />{t.nav.test}</NavLink>
       <NavLink to="/ranking"><RankingIcon />{t.nav.ranking}</NavLink>
-      <NavLink to="/perfil"><ProfileIcon />{t.nav.profile}</NavLink>
+      <NavLink to="/perfil"><ProfileIcon />{t.nav.profile}<Badge n={me!.alerts} /></NavLink>
     </nav>
   )
 }

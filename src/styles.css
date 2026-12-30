@@ -93,7 +93,7 @@ legend { padding: 0; font-weight: 500; }
   font: inherit; font-size: 0.95rem; text-align: center; color: var(--muted); background: none; border: 0; border-radius: 7px;
   padding: 0.55rem 0.3rem; cursor: pointer; text-decoration: none;
 }
-.tabs.four > * { font-size: 0.85rem; }
+.tabs.three { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
 .tabs [aria-pressed='true'], .tabs .active { background: var(--raised); color: var(--text); font-weight: 600; }
 
 summary { cursor: pointer; font-weight: 600; padding: 0.2rem 0; }
@@ -179,6 +179,16 @@ dialog .row { margin-top: 1.2rem; }
 .heart-full { fill: var(--red); }
 .reveal-name { min-height: 9rem; }
 .reveal .name { font-size: 1.7rem; font-weight: 700; line-height: 1.2; margin: 0; animation: appear 0.5s ease-out; overflow-wrap: anywhere; }
+
+.badge {
+  display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 0.35rem; border-radius: 99px;
+  background: var(--red); color: #fff; font-size: 0.78rem; font-weight: 700; line-height: 1;
+}
+.nav a { position: relative; }
+.nav .badge { position: absolute; top: 0.3rem; left: calc(50% + 0.5rem); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.message + .message { border-top: 1px solid var(--line); padding-top: 1rem; }
+.reply { margin-top: 0.4rem; padding: 0.6rem 0.8rem; border-radius: 9px; background: var(--raised); }
 
 /* Administración */
 .quote { white-space: pre-wrap; overflow-wrap: anywhere; }

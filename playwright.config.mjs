@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.mjs',
   fullyParallel: true,
-  workers: 3,
+  workers: 4,
   timeout: 40_000,
   maxFailures: process.env.CI ? 0 : 3,
   use: { actionTimeout: 6_000, baseURL: 'http://localhost:5199', viewport: { width: 375, height: 740 }, timezoneId: 'Europe/Madrid' },

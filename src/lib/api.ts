@@ -51,6 +51,15 @@ export interface Account {
   profile: Profile | null
   test: TestAnswers | null
 }
+export interface Me extends Account {
+  incidents: { id: number; message: string; created_at: string; reply: string | null; status: 'open' | 'assigned' | 'resolved' }[]
+  /** Incidencias que esperan a este administrador: sin asignar o suyas. */
+  alerts: number
+}
+export interface Incident {
+  id: number; user_id: string; name: string; message: string; created_at: string
+  assigned_to: string | null; assigned_name: string | null; resolved_at: string | null; reply: string | null
+}
 export type Row =
   | { pos: number; pct: number; state: 'locked' | 'gift' }
   | { pos: number; pct: number; state: 'open'; id: string; name: string }
@@ -77,7 +86,7 @@ export interface Gift { id: string; name: string; pct: number; first: boolean }
 export interface Tag { id: number; es: string; va: string }
 export interface Answer { id: string; name: string; text: string; reviewed: boolean; tags: number[] }
 export interface CommentTag extends Tag { topic: Topic }
-export interface Comment { id: string; name: string; topic: Topic; text: string; tag: number | null }
+export interface Comment { id: string; name: string; topic: Topic; text: string; tags: number[] }
 export interface FullRow { pos: number; id: string; name: string; pct: number; bonus: number }
 export interface UserRow { id: string; username: string; role: Role; hidden: boolean; name: string | null; has_test: boolean; ready: boolean }
 
@@ -114,12 +123,13 @@ export const api = {
     if (error) throw new ApiError(error.code ?? 'unknown')
   },
 
-  me: () => rpc<Account | null>('get_me'),
+  me: () => rpc<Me | null>('get_me'),
   submitProfile: (p: Profile) => rpc<void>('submit_profile', { p: { ...p, consent: true } }),
   submitTest: (p: TestAnswers) => rpc<void>('submit_test', { p }),
   ranking: (f: FilterValues) => rpc<Ranking>('get_ranking', filterArgs(f)),
   userProfile: (id: string) =>
     rpc<{ profile: Profile; pos: number; pct: number; best: Best }>('get_user_profile', { p_id: id }),
+  createIncident: (message: string) => rpc<void>('create_incident', { p_message: message }),
   openGift: () => rpc<Gift>('open_gift'),
 
   admin: {
@@ -134,12 +144,16 @@ export const api = {
     addTag: (es: string, va: string) => rpc<number>('admin_add_tag', { p_es: es, p_va: va }),
     deleteTag: (id: number) => rpc<void>('admin_delete_tag', { p_id: id }),
     comments: () => rpc<{ tags: CommentTag[]; comments: Comment[] }>('admin_list_comments'),
-    tagComment: (id: string, tag: number) => rpc<void>('admin_tag_comment', { p_id: id, p_tag: tag }),
+    tagComment: (id: string, tags: number[]) => rpc<void>('admin_tag_comment', { p_id: id, p_tags: tags }),
     addCommentTag: (topic: Topic, es: string, va: string) =>
       rpc<number>('admin_add_comment_tag', { p_topic: topic, p_es: es, p_va: va }),
     deleteCommentTag: (id: number) => rpc<void>('admin_delete_comment_tag', { p_id: id }),
     setBonus: (a: string, b: string, points: number) =>
       rpc<void>('admin_set_bonus', { p_a: a, p_b: b, p_points: points }),
+    incidents: () => rpc<Incident[]>('admin_list_incidents'),
+    claimIncident: (id: number) => rpc<void>('admin_claim_incident', { p_id: id }),
+    releaseIncident: (id: number) => rpc<void>('admin_release_incident', { p_id: id }),
+    resolveIncident: (id: number, reply: string) => rpc<void>('admin_resolve_incident', { p_id: id, p_reply: reply }),
     event: () => rpc<string>('admin_get_event'),
     setEvent: (at: string) => rpc<void>('admin_set_event', { p_at: at }),
     setRole: (id: string, admin: boolean) => rpc<void>('admin_set_role', { p_id: id, p_admin: admin }),

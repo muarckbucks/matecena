@@ -72,9 +72,11 @@ export async function seedUser(db, username, p, t, role) {
 export async function labelAll(db) {
   await db.exec(`
     insert into comment_tags (topic, name_es, name_va)
-      select distinct top_topic, top_comment, top_comment from tests where top_tag_id is null on conflict do nothing;
-    update tests t set dealbreaker_reviewed = true, top_tag_id = coalesce(top_tag_id,
-      (select id from comment_tags g where g.topic = t.top_topic and lower(g.name_es) = lower(t.top_comment)));
+      select distinct top_topic, top_comment, top_comment from tests on conflict do nothing;
+    update tests set dealbreaker_reviewed = true;
+    insert into test_comment_tags (user_id, tag_id)
+      select t.user_id, g.id from tests t join comment_tags g on g.topic = t.top_topic and lower(g.name_es) = lower(t.top_comment)
+      where not exists (select 1 from test_comment_tags x where x.user_id = t.user_id);
     select private.recompute_all();`)
 }
 
