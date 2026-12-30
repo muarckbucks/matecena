@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { ErrorLine } from '../components/layout'
+import { ErrorLine, SignupGate } from '../components/layout'
 import { emptyTest, missing, TestForm } from '../components/TestForm'
 import { api, type TestAnswers } from '../lib/api'
 import { useAction, useApp } from '../lib/app'
@@ -58,7 +58,7 @@ export function Test() {
           <Link className="btn" to="/ranking">{t.test.goRanking}</Link>
           <TestForm value={me!.test} readOnly />
         </>
-      ) : <Take />}
+      ) : <SignupGate><Take /></SignupGate>}
     </div>
   )
 }

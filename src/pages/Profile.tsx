@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { Badge, Contact, MyIncidents } from '../components/Incidents'
-import { ErrorLine } from '../components/layout'
+import { Badge, pendingTasks } from '../components/Badge'
+import { Contact, MyIncidents } from '../components/Incidents'
+import { ErrorLine, SignupGate } from '../components/layout'
 import { emptyProfile, fromDraft, ProfileForm, ProfileView } from '../components/ProfileForm'
 import { api, ApiError } from '../lib/api'
 import { useAction, useApp } from '../lib/app'
@@ -81,10 +82,10 @@ export function Profile() {
           <ProfileView profile={me!.profile} />
           <p className="muted">{t.profile.readonly}</p>
         </>
-      ) : <Create />}
+      ) : <SignupGate><Create /></SignupGate>}
       {me!.hidden && <p className="muted">{t.profile.hidden}</p>}
       {me!.role && (
-        <Link className="btn ghost" to={me!.alerts ? '/admin/incidencias' : '/admin'}>{t.profile.admin} <Badge n={me!.alerts} /></Link>
+        <Link className="btn ghost" to={me!.alerts ? '/admin/incidencias' : '/admin'}>{t.profile.admin} <Badge n={pendingTasks(me!)} label={t.admin.tasks} /></Link>
       )}
       {me!.role && <MyIncidents />}
       <Contact />

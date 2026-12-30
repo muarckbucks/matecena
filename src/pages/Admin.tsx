@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { Badge, Incidents } from '../components/Incidents'
+import { Badge } from '../components/Badge'
+import { Incidents } from '../components/Incidents'
 import { ErrorLine, Status } from '../components/layout'
 import { api, type Answer, type Comment, type CommentTag, type Tag } from '../lib/api'
 import { useAction, useApp, useLoad } from '../lib/app'
@@ -102,7 +103,7 @@ function Tags({ tags, onChanged }: { tags: Tag[]; onChanged: () => void }) {
 }
 
 function Answers() {
-  const { t } = useApp()
+  const { t, reload } = useApp()
   const [reviewed, setReviewed] = useState(false)
   const { data, error, refresh } = useLoad(api.admin.answers, '')
   if (!data) return <Status error={error} retry={refresh} />
@@ -113,7 +114,7 @@ function Answers() {
       <Tags tags={data.tags} onChanged={refresh} />
       <Reviewed value={reviewed} onChange={setReviewed} />
       {rows.length === 0 && <p className="muted">{t.admin.nothing}</p>}
-      {rows.map((a) => <AnswerCard key={a.id} answer={a} tags={data.tags} onSaved={refresh} />)}
+      {rows.map((a) => <AnswerCard key={a.id} answer={a} tags={data.tags} onSaved={() => { refresh(); void reload() }} />)}
     </>
   )
 }
@@ -191,47 +192,77 @@ function CommentTags({ tags, onChanged }: { tags: CommentTag[]; onChanged: () =>
 }
 
 function Comments() {
-  const { t } = useApp()
+  const { t, reload } = useApp()
   const [reviewed, setReviewed] = useState(false)
   const { data, error, refresh } = useLoad(api.admin.comments, '')
+  const changed = () => { refresh(); void reload() }
   if (!data) return <Status error={error} retry={refresh} />
   const rows = data.comments.filter((c) => (c.tags.length > 0) === reviewed)
   return (
     <>
       <p className="muted">{t.admin.commentsHelp}</p>
-      <CommentTags tags={data.tags} onChanged={refresh} />
+      <CommentTags tags={data.tags} onChanged={changed} />
       <Reviewed value={reviewed} onChange={setReviewed} />
       {rows.length === 0 && <p className="muted">{t.admin.nothing}</p>}
       {rows.map((c) => (
-        <CommentCard key={c.id} comment={c} tags={data.tags.filter((g) => g.topic === c.topic)} onChanged={refresh} />
+        <CommentCard key={c.id} comment={c} tags={data.tags.filter((g) => g.topic === c.topic)} onChanged={changed} />
       ))}
     </>
   )
 }
 
-/** Fecha en el formato de datetime-local, en la hora del dispositivo. */
-const toLocal = (iso: string) => {
+const two = (n: number) => String(n).padStart(2, '0')
+const range = (n: number) => Array.from({ length: n }, (_, i) => two(i))
+/** Partes de una fecha en la hora del dispositivo. */
+const split = (iso: string) => {
   const d = new Date(iso)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+  return { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, hour: two(d.getHours()), minute: two(d.getMinutes()) }
+}
+type Parts = ReturnType<typeof split>
+const join = (p: Parts) => new Date(`${p.day}T${p.hour}:${p.minute}`).toISOString()
+
+/** Fecha y hora en 24 h. El control nativo usa AM/PM si el sistema está en inglés. */
+function DateTime({ label, help, value, onChange }: { label: string; help: string; value: Parts; onChange: (p: Parts) => void }) {
+  const { t } = useApp()
+  const select = (key: 'hour' | 'minute', n: number) => (
+    <label>{t.admin[key]}
+      <select value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })}>
+        {range(n).map((x) => <option key={x}>{x}</option>)}
+      </select>
+    </label>
+  )
+  return (
+    <fieldset className="stack">
+      <legend><h2>{label}</h2></legend>
+      <p className="muted">{help}</p>
+      <div className="datetime">
+        <label>{t.admin.day}
+          <input type="date" required value={value.day} onChange={(e) => onChange({ ...value, day: e.target.value })} />
+        </label>
+        {select('hour', 24)}
+        {select('minute', 60)}
+      </div>
+    </fieldset>
+  )
 }
 
-function Event() {
+function Dates() {
   const { t } = useApp()
-  const { data, error, refresh } = useLoad(api.admin.event, '')
+  const { data, error, refresh } = useLoad(api.admin.dates, '')
   const save = useAction()
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState<{ event: Parts; signup: Parts } | null>(null)
   const [saved, setSaved] = useState(false)
-  useEffect(() => { if (data) setValue(toLocal(data)) }, [data])
-  if (!data) return <Status error={error} retry={refresh} />
+  useEffect(() => { if (data) setValue({ event: split(data.event), signup: split(data.signup) }) }, [data])
+  if (!value) return <Status error={error} retry={refresh} />
+  const change = (patch: Partial<typeof value>) => { setValue({ ...value, ...patch }); setSaved(false) }
   return (
     <form className="card stack" onSubmit={async (e) => {
       e.preventDefault()
-      setSaved(await save.run(() => api.admin.setEvent(new Date(value).toISOString())))
+      setSaved(await save.run(() => api.admin.setDates(join(value.event), join(value.signup))))
     }}>
-      <p className="muted">{t.admin.eventHelp}</p>
-      <label>{t.admin.eventDate}
-        <input type="datetime-local" required value={value} onChange={(e) => { setValue(e.target.value); setSaved(false) }} />
-      </label>
+      <DateTime label={t.admin.signupDate} help={t.admin.signupHelp} value={value.signup} onChange={(signup) => change({ signup })} />
+      <DateTime label={t.admin.eventDate} help={t.admin.eventHelp} value={value.event} onChange={(event) => change({ event })} />
+      <p className="muted">{t.admin.datesHelp}</p>
       <ErrorLine>{save.error}</ErrorLine>
       {saved && <p role="status">{t.common.saved}</p>}
       <button className="btn" disabled={save.busy}>{t.common.save}</button>
@@ -239,7 +270,7 @@ function Event() {
   )
 }
 
-const SECTIONS = { usuarios: Users, respuestas: Answers, comentarios: Comments, evento: Event, incidencias: Incidents }
+const SECTIONS = { usuarios: Users, respuestas: Answers, comentarios: Comments, evento: Dates, incidencias: Incidents }
 
 export function Admin() {
   const { t, me } = useApp()
@@ -249,10 +280,10 @@ export function Admin() {
     <div className="stack">
       <h1>{t.admin.title}</h1>
       <nav className="tabs three" aria-label={t.admin.title}>
-        <NavLink to="/admin/incidencias">{t.incidents.title} <Badge n={me!.alerts} /></NavLink>
+        <NavLink to="/admin/incidencias">{t.incidents.title} <Badge n={me!.alerts} label={t.incidents.alerts} /></NavLink>
         <NavLink to="/admin/usuarios">{t.admin.users}</NavLink>
-        <NavLink to="/admin/respuestas">{t.admin.answers}</NavLink>
-        <NavLink to="/admin/comentarios">{t.admin.comments}</NavLink>
+        <NavLink to="/admin/respuestas">{t.admin.answers} <Badge n={me!.untagged_answers} label={t.admin.untagged} /></NavLink>
+        <NavLink to="/admin/comentarios">{t.admin.comments} <Badge n={me!.untagged_comments} label={t.admin.untagged} /></NavLink>
         <NavLink to="/admin/evento">{t.admin.event}</NavLink>
       </nav>
       <Section />

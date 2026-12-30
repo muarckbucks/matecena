@@ -27,6 +27,8 @@ export async function createDb(until) {
     alter default privileges in schema public grant execute on functions to anon, authenticated;
   `)
   await migrate(db, '', until)
+  // Fechas relativas: las pruebas no pueden depender del día en que se ejecutan.
+  if (!until) await db.exec(`update settings set event_at = now() + interval '30 days', signup_until = now() + interval '29 days'`)
   return db
 }
 

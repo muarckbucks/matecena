@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { errorText, useApp } from '../lib/app'
-import { Badge } from './Incidents'
+import { api } from '../lib/api'
+import { errorText, formatDate, useApp, useLoad } from '../lib/app'
+import { Badge, pendingTasks } from './Badge'
 import { Bat, Heart, Pig, ProfileIcon, RankingIcon, TestIcon } from './icons'
 
 export function Header() {
@@ -26,9 +27,19 @@ export function BottomNav() {
     <nav className="nav" aria-label={t.nav.label}>
       <NavLink to="/test"><TestIcon />{t.nav.test}</NavLink>
       <NavLink to="/ranking"><RankingIcon />{t.nav.ranking}</NavLink>
-      <NavLink to="/perfil"><ProfileIcon />{t.nav.profile}<Badge n={me!.alerts} /></NavLink>
+      <NavLink to="/perfil"><ProfileIcon />{t.nav.profile}<Badge n={pendingTasks(me!)} label={t.admin.tasks} /></NavLink>
     </nav>
   )
+}
+
+/** Plazo de inscripción. Los hijos solo se muestran mientras está abierto. */
+export function SignupGate({ children }: { children: ReactNode }) {
+  const { t } = useApp()
+  const { data, error, refresh } = useLoad(api.signup, '')
+  if (!data) return <Status error={error} retry={refresh} />
+  const date = formatDate(t, data.until)
+  if (!data.open) return <p className="card">{t.signup.closed(date)}</p>
+  return <><p className="muted">{t.signup.until(date)}</p>{children}</>
 }
 
 export function Status({ error, retry }: { error?: unknown; retry?: () => void }) {

@@ -161,8 +161,8 @@ it('nadie lee ni escribe tablas ni usa funciones ajenas a su rol', async () => {
     admin_tag_answer: { p_id: id.ana, p_tags: [] }, admin_add_tag: { p_es: 'a', p_va: 'a' },
     admin_delete_tag: { p_id: 1 }, admin_list_comments: {}, admin_tag_comment: { p_id: id.ana, p_tags: [1] }, admin_delete_comment_tag: { p_id: 1 },
     admin_add_comment_tag: { p_topic: 'sport', p_es: 'a', p_va: 'a' }, admin_set_bonus: { p_a: id.ana, p_b: id.bea, p_points: 1 },
-    admin_get_event: {}, admin_list_incidents: {}, admin_claim_incident: { p_id: 1 }, admin_release_incident: { p_id: 1 },
-    admin_resolve_incident: { p_id: 1 }, admin_set_hidden: { p_id: id.ana, p_hidden: true }, admin_set_event: { p_at: '2020-01-01' }, admin_set_role: { p_id: id.ana, p_admin: true },
+    admin_get_dates: {}, admin_list_incidents: {}, admin_claim_incident: { p_id: 1 }, admin_release_incident: { p_id: 1 },
+    admin_resolve_incident: { p_id: 1 }, admin_set_hidden: { p_id: id.ana, p_hidden: true }, admin_set_dates: { p_event: '2020-01-01', p_signup: '2020-01-01' }, admin_set_role: { p_id: id.ana, p_admin: true },
     admin_authorize_account: { p_id: id.bea, p_action: 'delete_account' },
   }
   const fns = await db.query(`select proname n from pg_proc where pronamespace='public'::regnamespace and proname like 'admin%'`)
@@ -208,7 +208,7 @@ it('el top 1 no se filtra antes del evento y queda fijo al abrirlo', async () =>
   assert.ok(!('top_comment' in second.profile))
   await fails(rpc('ana', 'open_gift'), 'too_early')
 
-  await rpc('helper', 'admin_set_event', { p_at: '2020-01-01' })
+  await db.query(`update settings set event_at = '2020-01-01'`)
   const ready = await rpc('ana', 'get_ranking')
   assert.equal(ready.rows[0].state, 'gift')
   assert.ok(!('name' in ready.rows[0]))
@@ -292,6 +292,28 @@ it('incidencias: inbox → quien la coge → histórico', async () => {
   const list = await rpc('helper', 'admin_list_incidents')
   assert.equal(list.find((i) => i.id === two.id).assigned_to, null)
   assert.ok(list.find((i) => i.id === one.id).resolved_at)
+})
+
+it('fecha límite de inscripción y contadores de lo que falta por etiquetar', async () => {
+  const dates = await rpc('helper', 'admin_get_dates')
+  await fails(rpc('helper', 'admin_set_dates', { p_event: '2030-01-01', p_signup: '2030-01-02' }), 'invalid_dates')
+  await user('pronto'); await user('luego')
+  await rpc('pronto', 'submit_profile', { p: profile() })
+  const counts = async (who) => { const m = await rpc(who, 'get_me'); return [m.untagged_answers, m.untagged_comments] }
+  const [a, c] = await counts('helper')
+  await join('ultimo')
+  assert.deepEqual(await counts('helper'), [a + 1, c + 1])
+  await rpc('helper', 'admin_tag_answer', { p_id: id.ultimo, p_tags: [] })
+  assert.deepEqual(await counts('helper'), [a, c + 1])
+  assert.deepEqual(await counts('ana'), [0, 0])
+
+  assert.equal((await rpc(null, 'get_signup')).open, true)
+  await rpc('helper', 'admin_set_dates', { p_event: '2030-01-01', p_signup: '2020-01-01' })
+  assert.equal((await rpc(null, 'get_signup')).open, false)
+  await fails(rpc('luego', 'submit_profile', { p: profile() }), 'signup_closed')
+  await fails(rpc('pronto', 'submit_test', { p: test() }), 'signup_closed')
+  await rpc('helper', 'admin_save_profile', { p_id: id.pronto, p: profile() }) // los admins sí pueden
+  await db.query('update settings set event_at = $1, signup_until = $2', [dates.event, dates.signup])
 })
 
 it('borrar una cuenta elimina todos sus datos', async () => {

@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Incident } from '../lib/api'
-import { useAction, useApp, useLoad } from '../lib/app'
+import { formatDate, useAction, useApp, useLoad } from '../lib/app'
 import { ErrorLine, Status } from './layout'
 
 const useDate = () => {
   const { t } = useApp()
-  return (iso: string) =>
-    new Date(iso).toLocaleString(t.locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-}
-
-export function Badge({ n }: { n: number }) {
-  const { t } = useApp()
-  return n > 0 ? <span className="badge"><span aria-hidden="true">{n}</span><span className="sr">{t.incidents.alerts(n)}</span></span> : null
+  return (iso: string) => formatDate(t, iso, 'short')
 }
 
 function ContactDialog({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {

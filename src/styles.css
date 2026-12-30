@@ -191,6 +191,12 @@ dialog .row { margin-top: 1.2rem; }
 .reply { margin-top: 0.4rem; padding: 0.6rem 0.8rem; border-radius: 9px; background: var(--raised); }
 
 /* Administración */
+.datetime { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.datetime label:first-child { grid-column: 1 / -1; }
+@media (min-width: 34rem) {
+  .datetime { grid-template-columns: 2fr 1fr 1fr; }
+  .datetime label:first-child { grid-column: auto; }
+}
 .quote { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tag { display: flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.2rem 0.15rem 0.9rem; }
 .tag button { width: 2.2rem; height: 2.2rem; font-size: 1.2rem; background: none; border: 0; color: var(--muted); cursor: pointer; }

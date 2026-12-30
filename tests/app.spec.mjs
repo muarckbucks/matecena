@@ -38,6 +38,7 @@ const confirmAfterWait = async (page) => {
 }
 const login = async (page, user, password = 'password') => {
   await page.goto('/')
+  await page.getByRole('button', { name: 'Iniciar sesión' }).first().click()
   await page.getByRole('textbox', { name: 'Usuario' }).fill(user)
   await page.getByLabel('Contraseña').fill(password)
   await page.locator('form').getByRole('button', { name: 'Iniciar sesión' }).click()
@@ -196,13 +197,15 @@ test('panel de administración', async ({ page, backend }) => {
   const { db } = backend
   await seedUser(db, 'sinperfil')
   await login(page, 'jefa')
-  await page.getByRole('link', { name: 'Perfil', exact: true }).click()
-  await page.getByRole('link', { name: 'Panel de administración' }).click()
+  await page.locator('.nav').getByRole('link', { name: /Perfil/ }).click()
+  await page.getByRole('link', { name: /Panel de administración/ }).click()
   await expect(page.locator('.rank-row')).toHaveCount(6)
   await noOverflow(page)
   await shot(page, '10-admin')
 
-  await page.getByRole('link', { name: 'Respuestas' }).click()
+  await expect(page.getByRole('link', { name: /Respuestas/ })).toContainText('5 sin etiquetar')
+  await shot(page, '19-contadores')
+  await page.getByRole('link', { name: /Respuestas/ }).click()
   await expect(page.locator('article')).toHaveCount(5)
   await page.locator('article').first().getByText('Mentiras').click()
   await shot(page, '11-respuestas')
@@ -210,7 +213,8 @@ test('panel de administración', async ({ page, backend }) => {
   await expect(page.locator('article')).toHaveCount(4)
   expect((await db.query('select count(*)::int n from answer_tags')).rows[0].n).toBe(1)
 
-  await page.getByRole('link', { name: 'Comentarios' }).click()
+  await expect(page.getByRole('link', { name: /Respuestas/ })).toContainText('4 sin etiquetar')
+  await page.getByRole('link', { name: /Comentarios/ }).click()
   const cards = page.locator('article')
   await expect(cards).toHaveCount(5)
   await cards.first().getByText('Nueva etiqueta').click()
@@ -233,12 +237,24 @@ test('panel de administración', async ({ page, backend }) => {
   await expect(cards).toHaveCount(3)
   expect((await db.query('select count(*)::int n from test_comment_tags')).rows[0].n).toBe(3)
 
-  await page.getByRole('link', { name: 'Evento' }).click()
-  await expect(page.getByLabel('Fecha y hora')).toHaveValue('2027-02-14T20:00')
-  await page.getByLabel('Fecha y hora').fill('2027-02-13T19:30')
+  await page.getByRole('link', { name: 'Fechas' }).click()
+  const signup = page.getByRole('group', { name: 'Fecha límite de inscripción' })
+  const event = page.getByRole('group', { name: 'Evento' })
+  await expect(event.getByLabel('Hora').locator('option')).toHaveCount(24)
+  for (const [g, day, hour] of [[signup, '2027-02-14', '10'], [event, '2027-02-13', '19']]) {
+    await g.getByLabel('Día').fill(day)
+    await g.getByLabel('Hora').selectOption(hour)
+    await g.getByLabel('Minutos').selectOption('30')
+  }
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('alert')).toContainText('no puede ser posterior')
+  await signup.getByLabel('Día').fill('2027-02-12')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Guardado')).toBeVisible()
-  expect((await db.query('select event_at from settings')).rows[0].event_at.toISOString()).toBe('2027-02-13T18:30:00.000Z')
+  await noOverflow(page)
+  await shot(page, '18-fechas')
+  const saved = (await db.query('select event_at, signup_until from settings')).rows[0]
+  expect([saved.event_at.toISOString(), saved.signup_until.toISOString()]).toEqual(['2027-02-13T18:30:00.000Z', '2027-02-12T09:30:00.000Z'])
 
   await page.getByRole('link', { name: 'Usuarios' }).click()
   await expect(page.locator('.rank-row').filter({ hasText: 'Pau' })).toContainText('Sin etiquetar')
@@ -273,6 +289,7 @@ test('panel de administración', async ({ page, backend }) => {
 })
 
 test('incidencias, del perfil al histórico', async ({ page, backend }) => {
+  await labelAll(backend.db)
   await login(page, 'pau')
   await page.getByRole('link', { name: 'Perfil', exact: true }).click()
   await page.getByRole('button', { name: 'Contacta con un matedancer' }).click()
@@ -285,7 +302,7 @@ test('incidencias, del perfil al histórico', async ({ page, backend }) => {
   await page.getByRole('button', { name: 'Cerrar sesión' }).click()
 
   await login(page, 'jefa')
-  await expect(page.locator('.nav .badge')).toContainText('1 incidencia por gestionar')
+  await expect(page.locator('.nav .badge')).toContainText('1 tarea pendiente')
   await page.locator('.nav').getByRole('link', { name: /Perfil/ }).click()
   await page.getByRole('link', { name: /Panel de administración/ }).click()
   await expect(page.getByRole('button', { name: 'Inbox (1)' })).toBeVisible()
@@ -326,4 +343,17 @@ test('una página de una versión anterior pide recargar', async ({ page, backen
   }))
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('Recarga la página')
+})
+
+test('con el plazo cerrado no se puede crear la cuenta ni hacer el test', async ({ page, backend }) => {
+  await seedUser(backend.db, 'tarde', { full_name: 'Llega Tarde' })
+  await backend.db.exec(`update settings set signup_until = now() - interval '1 minute'`)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Crear cuenta' }).click()
+  await expect(page.getByText(/El plazo de inscripción terminó el/)).toBeVisible()
+  await expect(page.locator('form')).toHaveCount(0)
+  await login(page, 'tarde')
+  await expect(page.getByRole('heading', { name: 'Test de compatibilidad' })).toBeVisible()
+  await expect(page.getByText(/El plazo de inscripción terminó el/)).toBeVisible()
+  await expect(page.locator('.scale')).toHaveCount(0)
 })

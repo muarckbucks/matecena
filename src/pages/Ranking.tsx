@@ -6,7 +6,7 @@ import { GiftReveal } from '../components/GiftReveal'
 import { GiftIcon, LockIcon } from '../components/icons'
 import { ErrorLine, Status } from '../components/layout'
 import { api, type Gift, type Row } from '../lib/api'
-import { useAction, useApp, useLoad } from '../lib/app'
+import { formatDate, useAction, useApp, useLoad } from '../lib/app'
 
 /** Filas de relleno: no hay ningún dato real detrás. */
 function Shaded() {
@@ -52,7 +52,7 @@ function List() {
       if (g.first) setGift(g)
       else refresh()
     })
-  const date = data && new Date(data.event_at).toLocaleString(t.locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const date = data && formatDate(t, data.event_at)
   const name = (r: Row) => {
     if (r.state === 'open') return <Link to={`/persona/${r.id}`}>{r.name}</Link>
     if (r.state === 'locked') return <span className="locked"><span>{t.ranking.lockedName}</span><small>{t.ranking.lockedUntil(date!)}</small></span>

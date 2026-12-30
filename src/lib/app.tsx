@@ -70,6 +70,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 }
 
+/** «10 de febrero, 20:00», siempre en formato de 24 horas. */
+export const formatDate = (t: Dict, iso: string, month: 'long' | 'short' = 'long') =>
+  new Date(iso).toLocaleString(t.locale, { day: 'numeric', month, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
 export const errorText = (t: Dict, e: unknown) =>
   t.errors[e instanceof Error ? e.message : 'unknown'] ?? t.errors.unknown
 

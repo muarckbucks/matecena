@@ -55,6 +55,8 @@ export interface Me extends Account {
   incidents: { id: number; message: string; created_at: string; reply: string | null; status: 'open' | 'assigned' | 'resolved' }[]
   /** Incidencias que esperan a este administrador: sin asignar o suyas. */
   alerts: number
+  untagged_answers: number
+  untagged_comments: number
 }
 export interface Incident {
   id: number; user_id: string; name: string; message: string; created_at: string
@@ -125,6 +127,7 @@ export const api = {
   },
 
   me: () => rpc<Me | null>('get_me'),
+  signup: () => rpc<{ until: string; open: boolean }>('get_signup'),
   submitProfile: (p: Profile) => rpc<void>('submit_profile', { p: { ...p, consent: true } }),
   submitTest: (p: TestAnswers) => rpc<void>('submit_test', { p }),
   ranking: (f: FilterValues) => rpc<Ranking>('get_ranking', filterArgs(f)),
@@ -155,8 +158,9 @@ export const api = {
     claimIncident: (id: number) => rpc<void>('admin_claim_incident', { p_id: id }),
     releaseIncident: (id: number) => rpc<void>('admin_release_incident', { p_id: id }),
     resolveIncident: (id: number, reply: string) => rpc<void>('admin_resolve_incident', { p_id: id, p_reply: reply }),
-    event: () => rpc<string>('admin_get_event'),
-    setEvent: (at: string) => rpc<void>('admin_set_event', { p_at: at }),
+    dates: () => rpc<{ event: string; signup: string }>('admin_get_dates'),
+    setDates: (event: string, signup: string) =>
+      rpc<void>('admin_set_dates', { p_event: event, p_signup: signup }),
     setRole: (id: string, admin: boolean) => rpc<void>('admin_set_role', { p_id: id, p_admin: admin }),
     setHidden: (id: string, hidden: boolean) => rpc<void>('admin_set_hidden', { p_id: id, p_hidden: hidden }),
     async account(body: { action: 'reset_password' | 'delete_account'; id: string; password?: string }) {
