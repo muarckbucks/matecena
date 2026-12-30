@@ -15,7 +15,7 @@ export function Header() {
       </Link>
       <button type="button" className="lang" onClick={toggleLang} aria-label={t.switchLang} title={t.switchLang}
         lang={lang === 'es' ? 'ca-valencia' : 'es'}>
-        {lang === 'es' ? <Bat /> : <Pig />}
+        {lang === 'es' ? <><Bat />val</> : <><Pig />cas</>}
       </button>
     </header>
   )
