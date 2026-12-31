@@ -2,17 +2,21 @@ import type { ReactNode } from 'react'
 import { COURSES, GENDERS, ORIENTATIONS, STATUSES, type Profile } from '../lib/api'
 import { useApp } from '../lib/app'
 
-export type ProfileDraft = { [K in keyof Profile]: string }
+/** Nombre y apellidos se piden aparte y se guardan juntos en `full_name`. */
+export type ProfileDraft = { [K in Exclude<keyof Profile, 'full_name'> | 'first_name' | 'surnames']: string }
 export const emptyProfile: ProfileDraft = {
-  full_name: '', locality: '', birth_year: '', course: '', orientation: '', orientation_other: '',
+  first_name: '', surnames: '', locality: '', birth_year: '', course: '', orientation: '', orientation_other: '',
   gender: '', gender_other: '', status: '',
 }
-export const toDraft = (p: Profile): ProfileDraft => ({
-  ...p, birth_year: String(p.birth_year), locality: p.locality ?? '',
+/** Al editar, la primera palabra va a «Nombre»: si es compuesto, al juntarlo queda igual. */
+export const toDraft = ({ full_name, ...p }: Profile): ProfileDraft => ({
+  ...p, first_name: full_name.split(' ')[0], surnames: full_name.split(' ').slice(1).join(' '),
+  birth_year: String(p.birth_year), locality: p.locality ?? '',
   orientation_other: p.orientation_other ?? '', gender_other: p.gender_other ?? '',
 })
 /** El formulario obliga a rellenarlo todo y el servidor lo vuelve a comprobar. */
-export const fromDraft = (d: ProfileDraft) => ({ ...d, birth_year: Number(d.birth_year) }) as Profile
+export const fromDraft = ({ first_name, surnames, ...d }: ProfileDraft) =>
+  ({ ...d, full_name: `${first_name.trim()} ${surnames.trim()}`, birth_year: Number(d.birth_year) }) as Profile
 
 export function LocalityInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { t } = useApp()
@@ -53,9 +57,15 @@ export function ProfileForm({ value, onChange, onSubmit, children }: {
   return (
     <form className="card stack" onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
       <label>
-        {t.profile.full_name}
-        <input required minLength={2} maxLength={80} pattern=".*\S\s+\S.*" title={t.errors.surname_required} autoComplete="name" value={value.full_name}
-          onChange={(e) => set('full_name', e.target.value)} />
+        {t.profile.first_name}
+        <input required maxLength={39} pattern=".*\S.*" autoComplete="given-name" value={value.first_name}
+          onChange={(e) => set('first_name', e.target.value)} />
+      </label>
+      <label>
+        {t.profile.surnames}
+        <input required minLength={2} maxLength={40} pattern=".*\S.*\S.*" autoComplete="family-name" value={value.surnames}
+          onChange={(e) => set('surnames', e.target.value)} />
+        <small className="muted">{t.profile.surnamesHelp}</small>
       </label>
       <label>
         {t.profile.birth_year}

@@ -70,7 +70,7 @@ export const va: Dict = {
   profile: {
     title: 'El teu perfil', createTitle: 'Crea el teu perfil',
     createIntro: 'La resta de participants veurà estes dades. Revisa-les bé: després no es poden canviar.',
-    full_name: 'Nom i almenys un cognom', locality: 'D’on eres?', birth_year: 'Any de naixement', course: 'Curs',
+    first_name: 'Nom', surnames: 'Cognoms', surnamesHelp: 'Almenys un.', locality: 'D’on eres?', birth_year: 'Any de naixement', course: 'Curs',
     orientation: 'Orientació sexual', gender: 'Gènere', status: 'Situació',
     readPrivacy: 'Llig la informació de privacitat',
     finish: 'Finalitza', readonly: 'El teu perfil ja està enviat. Si hi ha cap error, usa el botó «Contacta amb un matedancer».',

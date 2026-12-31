@@ -76,7 +76,7 @@ export const es = {
   profile: {
     title: 'Tu perfil', createTitle: 'Crea tu perfil',
     createIntro: 'El resto de participantes verá estos datos. Revísalos bien: después no se pueden cambiar.',
-    full_name: 'Nombre y al menos un apellido', locality: '¿De dónde eres?', birth_year: 'Año de nacimiento', course: 'Curso',
+    first_name: 'Nombre', surnames: 'Apellidos', surnamesHelp: 'Al menos uno.', locality: '¿De dónde eres?', birth_year: 'Año de nacimiento', course: 'Curso',
     orientation: 'Orientación sexual', gender: 'Género', status: 'Situación',
     readPrivacy: 'Leer la información de privacidad',
     finish: 'Finalizar', readonly: 'Tu perfil ya está enviado. Si hay algún error, usa el botón «Contacta con un matedancer».',
