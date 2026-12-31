@@ -1,13 +1,14 @@
 import { useId, type ReactNode } from 'react'
-import { DEPARTMENTS, LOVE, PARTNERS, TOPICS, TRAITS, VALUES, type Partner, type TestAnswers, type Topic, type Trait } from '../lib/api'
+import { DEPARTMENTS, LOVE, PARTNERS, TOPICS, TRAITS, VALUES, type AnyTopic, type Partner, type TestAnswers, type Topic, type Trait } from '../lib/api'
 import { useApp } from '../lib/app'
 
 export type TestDraft = Omit<TestAnswers, 'importance' | 'top_topic' | 'traits' | 'partner'> & {
   importance: Partial<Record<Topic, number>>
-  top_topic: Topic | null
+  top_topic: AnyTopic | null
   partner: Partner | null
   traits: Partial<Record<Trait, 'a' | 'b'>>
 }
+export const isCurrent = (k: AnyTopic): k is Topic => (TOPICS as readonly AnyTopic[]).includes(k)
 export const emptyTest: TestDraft = {
   importance: {}, top_topic: null, top_comment: '', value_order: [], departments: [], traits: {}, dealbreaker: '',
   love_give: [], love_receive: [], partner: null,
@@ -74,12 +75,13 @@ export function TestForm({ value: d, onChange, readOnly }: {
   const uid = useId()
   const set = (patch: Partial<TestDraft>) => onChange?.({ ...d, ...patch })
 
+  const old = d.top_topic && !isCurrent(d.top_topic) ? [d.top_topic] : []
   const complete = TOPICS.every((k) => d.importance[k] !== undefined)
   const best = Math.max(...TOPICS.map((k) => d.importance[k] ?? 0))
   const setImportance = (k: Topic, n: number) => {
     const importance = { ...d.importance, [k]: n }
     const max = Math.max(...TOPICS.map((x) => importance[x] ?? 0))
-    const top = d.top_topic && importance[d.top_topic] === max ? d.top_topic : null
+    const top = d.top_topic && (!isCurrent(d.top_topic) || importance[d.top_topic] === max) ? d.top_topic : null
     set({ importance, top_topic: top })
   }
 
@@ -104,7 +106,7 @@ export function TestForm({ value: d, onChange, readOnly }: {
           <p className="muted">{complete ? t.test.q1TopHelp : t.test.q1TopWait}</p>
           {complete && (
             <div className="chips">
-              {TOPICS.filter((k) => d.importance[k] === best).map((k) => (
+              {[...TOPICS.filter((k) => d.importance[k] === best), ...old].map((k) => (
                 <label key={k} className="chip">
                   <input type="radio" name={`${uid}top`} checked={d.top_topic === k} onChange={() => set({ top_topic: k })} />
                   <span>{t.topics[k]}</span>
@@ -116,9 +118,8 @@ export function TestForm({ value: d, onChange, readOnly }: {
         {d.top_topic && (
           <label>
             {t.test.q1Comment} ({t.topics[d.top_topic].toLowerCase()})
-            <input maxLength={200} value={d.top_comment} aria-describedby={`${uid}c`}
+            <input maxLength={200} value={d.top_comment}
               onChange={(e) => set({ top_comment: e.target.value })} />
-            <small id={`${uid}c`} className="muted">{t.test.q1CommentHelp}</small>
           </label>
         )}
       </Question>

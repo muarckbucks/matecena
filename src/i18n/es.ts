@@ -1,8 +1,8 @@
-import type { ClueKey, Course, Department, Gender, Love, Orientation, Partner, Status, Topic, Trait, Value } from '../lib/api'
+import type { AnyTopic, ClueKey, Course, Department, Gender, Love, Orientation, Partner, Status, Trait, Value } from '../lib/api'
 
-const topics: Record<Topic, string> = {
-  reading: 'Lectura', music: 'Música', friends: 'Amistades', sport: 'Deporte', party: 'Fiesta',
-  studies: 'Estudios', films: 'Películas y series', family: 'Familia', fashion: 'Moda y estética',
+const topics: Record<AnyTopic, string> = {
+  friends: 'Amistades', family: 'Familia', reading: 'Lectura', music: 'Música', sport: 'Deporte', party: 'Fiesta',
+  studies: 'Estudios', films: 'Películas y series', fashion: 'Moda y estética',
 }
 const values: Record<Value, string> = {
   honesty: 'Honestidad', loyalty: 'Lealtad', humor: 'Humor', equality: 'Igualdad',
@@ -76,7 +76,7 @@ export const es = {
   profile: {
     title: 'Tu perfil', createTitle: 'Crea tu perfil',
     createIntro: 'El resto de participantes verá estos datos. Revísalos bien: después no se pueden cambiar.',
-    full_name: 'Nombre completo', locality: '¿De dónde eres?', birth_year: 'Año de nacimiento', course: 'Curso',
+    full_name: 'Nombre y al menos un apellido', locality: '¿De dónde eres?', birth_year: 'Año de nacimiento', course: 'Curso',
     orientation: 'Orientación sexual', gender: 'Género', status: 'Situación',
     readPrivacy: 'Leer la información de privacidad',
     finish: 'Finalizar', readonly: 'Tu perfil ya está enviado. Si hay algún error, usa el botón «Contacta con un matedancer».',
@@ -93,11 +93,10 @@ export const es = {
     draft: 'Tus respuestas se guardan en este dispositivo hasta que las envíes.',
     q1: '¿Cómo de importante es cada cosa para ti?',
     q1Help: 'Puntúa del 0 (nada) al 10 (muchísimo).',
-    q1Top: '¿Cuál es la que más te importa?',
-    q1TopHelp: 'Elige entre las que tienen tu nota más alta.',
-    q1TopWait: 'Cuando hayas puntuado todo, aquí podrás elegir la más importante.',
+    q1Top: 'De estos hobbies, elige el que más te interesa y haz un comentario más específico. Por ejemplo, si has elegido deporte: «baloncesto».',
+    q1TopHelp: 'Puedes elegir entre los que tienen tu nota más alta.',
+    q1TopWait: 'Cuando hayas puntuado todo, aquí podrás elegir el que más te interesa.',
     q1Comment: 'Concreta un poco',
-    q1CommentHelp: 'Di qué te gusta exactamente. Por ejemplo, si has elegido deporte: «baloncesto».',
     q2: '¿Qué valoras más en una pareja o amistad?',
     q2Help: 'Toca los valores en orden, del más al menos importante. Toca uno ya elegido para quitarlo.',
     q3: '¿Cuáles son tus 2 departamentos favoritos?', q3Help: 'Elige exactamente dos.',
@@ -125,6 +124,7 @@ export const es = {
     clueHint: 'Toca para saber algo de tu top 1',
     clueOpen: { year: (x: string) => `Nació en ${x}`, locality: (x: string) => `Es de ${x}` } as Record<ClueKey, (x: string) => string>,
     gift: 'Abre tu regalo', giftHint: 'Tu top 1 te está esperando',
+    limited: 'Hasta que se revele tu top 1 solo puedes ver a tus 20 personas más compatibles. Después verás a todo el mundo.',
     provisional: 'Irá apareciendo más gente a medida que se revisen sus respuestas.',
     pending: 'Ya tenemos tu test. Un matedancer tiene que revisar tus respuestas escritas: cuando lo haga, verás aquí tu ranking y aparecerás en el de los demás.',
     position: (n: number) => `Puesto ${n}`, clear: 'Quitar filtros', filters: 'Filtros',
@@ -204,6 +204,7 @@ export const es = {
     same_password: 'La nueva contraseña tiene que ser distinta de la actual.',
     invalid_username: 'El usuario no es válido. Revisa el formato.',
     over_request_rate_limit: 'Demasiados intentos seguidos. Espera unos minutos.',
+    surname_required: 'Escribe tu nombre y al menos un apellido.',
     invalid_profile: 'Revisa los datos del perfil: hay alguno que falta o no es válido.',
     invalid_test: 'Revisa el test: hay alguna respuesta que falta o no es válida.',
     already_submitted: 'Ya lo habías enviado y no se puede cambiar.',

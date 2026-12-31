@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorLine, SignupGate } from '../components/layout'
-import { emptyTest, missing, TestForm } from '../components/TestForm'
-import { api, type TestAnswers } from '../lib/api'
+import { emptyTest, isCurrent, missing, TestForm } from '../components/TestForm'
+import { api, type AnyTopic, type TestAnswers } from '../lib/api'
 import { useAction, useApp } from '../lib/app'
 import { useDraft } from '../lib/draft'
 
@@ -11,7 +11,13 @@ function Take() {
   const { t, me, reload } = useApp()
   const navigate = useNavigate()
   const { busy, error, run } = useAction()
-  const [draft, setDraft, clear] = useDraft(`test:${me!.id}`, emptyTest)
+  const [stored, setDraft, clear] = useDraft(`test:${me!.id}`, emptyTest)
+  // Un borrador antiguo puede tener temas que ya no existen.
+  const draft = {
+    ...stored,
+    importance: Object.fromEntries(Object.entries(stored.importance).filter(([k]) => isCurrent(k as AnyTopic))),
+    top_topic: stored.top_topic && isCurrent(stored.top_topic) ? stored.top_topic : null,
+  }
   const [asking, setAsking] = useState(false)
   const [tried, setTried] = useState(false)
   const left = missing(draft)

@@ -129,6 +129,7 @@ function List() {
           ))}
         </ol>
       )}
+      {data?.limited && <p className="muted">{t.ranking.limited}</p>}
       <p className="muted">{t.ranking.provisional}</p>
       {clue && <ClueReveal clue={clue.key} value={clue.value} onClose={() => { setClue(null); refresh() }} />}
       {gift && <GiftReveal gift={gift} onClose={() => { setGift(null); refresh() }} />}

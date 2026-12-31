@@ -1,6 +1,8 @@
 import { supabase } from './supabase'
 
-export const TOPICS = ['reading', 'music', 'friends', 'sport', 'party', 'studies', 'films', 'family', 'fashion'] as const
+export const TOPICS = ['reading', 'music', 'sport', 'party', 'studies', 'films', 'fashion'] as const
+/** Retirados: solo los conserva quien ya los tenía de tema principal. */
+export const OLD_TOPICS = ['friends', 'family'] as const
 export const VALUES = ['honesty', 'loyalty', 'humor', 'equality', 'future', 'communication', 'intimacy'] as const
 export const DEPARTMENTS = ['analysis', 'algebra', 'geometry', 'statistics', 'applied'] as const
 export const TRAITS = [
@@ -16,6 +18,7 @@ export const ORIENTATIONS = ['hetero', 'homo', 'bi', 'pan', 'ace', 'other', 'und
 export const STATUSES = ['single', 'couple', 'complicated'] as const
 
 export type Topic = (typeof TOPICS)[number]
+export type AnyTopic = Topic | (typeof OLD_TOPICS)[number]
 export type Value = (typeof VALUES)[number]
 export type Department = (typeof DEPARTMENTS)[number]
 export type Trait = (typeof TRAITS)[number]
@@ -42,7 +45,7 @@ export interface Profile {
 }
 export interface TestAnswers {
   importance: Record<Topic, number>
-  top_topic: Topic
+  top_topic: AnyTopic
   top_comment: string
   value_order: Value[]
   departments: Department[]
@@ -81,6 +84,8 @@ export type Row =
   | { pos: number; pct: number; state: 'open'; id: string; name: string }
 export interface Ranking {
   dates: Record<ClueKey | 'top', string>
+  /** Hay más gente, pero hasta la revelación solo se ven 20. */
+  limited: boolean
   now: string
   /** Tus respuestas aún no están etiquetadas. */
   pending: boolean
@@ -102,8 +107,8 @@ export interface FilterValues {
 export interface Gift { id: string; name: string; pct: number; first: boolean }
 export interface Tag { id: number; es: string; va: string }
 export interface Answer { id: string; name: string; text: string; reviewed: boolean; tags: number[] }
-export interface CommentTag extends Tag { topic: Topic }
-export interface Comment { id: string; name: string; topic: Topic; text: string; tags: number[] }
+export interface CommentTag extends Tag { topic: AnyTopic }
+export interface Comment { id: string; name: string; topic: AnyTopic; text: string; tags: number[] }
 export interface FullRow { pos: number; id: string; name: string; pct: number; bonus: number }
 export interface UserRow { id: string; username: string; role: Role; hidden: boolean; name: string | null; has_test: boolean; ready: boolean }
 
@@ -166,7 +171,7 @@ export const api = {
     deleteTag: (id: number) => rpc<void>('admin_delete_tag', { p_id: id }),
     comments: () => rpc<{ tags: CommentTag[]; comments: Comment[] }>('admin_list_comments'),
     tagComment: (id: string, tags: number[]) => rpc<void>('admin_tag_comment', { p_id: id, p_tags: tags }),
-    addCommentTag: (topic: Topic, es: string, va: string) =>
+    addCommentTag: (topic: AnyTopic, es: string, va: string) =>
       rpc<number>('admin_add_comment_tag', { p_topic: topic, p_es: es, p_va: va }),
     deleteCommentTag: (id: number) => rpc<void>('admin_delete_comment_tag', { p_id: id }),
     setBonus: (a: string, b: string, points: number) =>

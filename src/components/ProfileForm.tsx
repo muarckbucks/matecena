@@ -54,7 +54,7 @@ export function ProfileForm({ value, onChange, onSubmit, children }: {
     <form className="card stack" onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
       <label>
         {t.profile.full_name}
-        <input required minLength={2} maxLength={80} pattern=".*\S.*\S.*" autoComplete="name" value={value.full_name}
+        <input required minLength={2} maxLength={80} pattern=".*\S\s+\S.*" title={t.errors.surname_required} autoComplete="name" value={value.full_name}
           onChange={(e) => set('full_name', e.target.value)} />
       </label>
       <label>

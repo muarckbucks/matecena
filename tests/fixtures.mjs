@@ -3,7 +3,7 @@ export const profile = (o = {}) => ({
   gender: 'woman', status: 'single', consent: true, ...o,
 })
 export const test = (o = {}) => ({
-  importance: { reading: 5, music: 5, friends: 5, sport: 9, party: 5, studies: 5, films: 5, family: 5, fashion: 5 },
+  importance: { reading: 5, music: 5, sport: 9, party: 5, studies: 5, films: 5, fashion: 5 },
   top_topic: 'sport', top_comment: 'Baloncesto',
   value_order: ['honesty', 'loyalty', 'humor', 'equality', 'future', 'communication', 'intimacy'],
   departments: ['analysis', 'algebra'],

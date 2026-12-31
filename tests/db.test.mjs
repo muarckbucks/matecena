@@ -53,7 +53,7 @@ it('cada fórmula, con un caso calculado a mano', async () => {
   // Valores: un intercambio contiguo → 80×20/21. Departamentos: uno → 15. Rasgos: 7/9.
   const base = test()
   await join('cris', { birth_year: 2002, gender: 'man' }, {
-    importance: { ...base.importance, sport: 0, reading: 9, music: 9, films: 5, party: 5, friends: 5, family: 5 },
+    importance: { ...base.importance, sport: 0, reading: 9, music: 9, films: 5, party: 5 },
     top_topic: 'music', top_comment: 'Jazz',
     value_order: ['loyalty', 'honesty', ...base.value_order.slice(2)],
     departments: ['algebra', 'applied'],
@@ -61,7 +61,7 @@ it('cada fórmula, con un caso calculado a mano', async () => {
   })
   const s = await score('ana', 'cris')
   // diferencias: deporte 9, lectura 4, música 4 → 17
-  near(s.points, 140 + 50 + 70 * (1 - 17 / 90) + 80 * (20 / 21) + 15 + 50 * (7 / 9))
+  near(s.points, 140 + 50 + 70 * (1 - 17 / 70) + 80 * (20 / 21) + 15 + 50 * (7 / 9))
   assert.equal(s.max_points, 500)
 })
 
@@ -98,7 +98,7 @@ it('comentarios: etiqueta igual da los 100 puntos; editar la invalida', async ()
   const pair = async (x) => { const s = await score('ana', x); return [Math.round(s.points * 100) / 100, s.max_points] }
   // Notas distintas (deporte 9/9, lectura 5/0): sin etiqueta, 70×(1−5/90)+10
   await join('fut', {}, { top_comment: 'Fútbol', importance: { ...test().importance, reading: 0 } })
-  const q1 = Math.round((400 + 70 * (1 - 5 / 90) + 10) * 100) / 100
+  const q1 = Math.round((400 + 70 * (1 - 5 / 70) + 10) * 100) / 100
   assert.deepEqual(await pair('fut'), [q1, 480])
   const add = (p_topic, p_es) => rpc('helper', 'admin_add_comment_tag', { p_topic, p_es, p_va: p_es })
   const tag = (who, ...p_tags) => rpc('helper', 'admin_tag_comment', { p_id: id[who], p_tags })
@@ -149,7 +149,7 @@ it('perfil y test: una vez, en orden y validados', async () => {
   await user('new')
   await fails(rpc('new', 'submit_test', { p: test() }), 'profile_required')
   await fails(rpc('new', 'submit_profile', { p: profile({ consent: false }) }), 'consent_required')
-  for (const bad of [{ birth_year: 2020 }, { birth_year: 'x' }, { full_name: ' ' }, { gender: 'zz' }, { gender: 'other' }, { status: null }, { locality: ' ' }, { locality: undefined }]) {
+  for (const bad of [{ birth_year: 2020 }, { birth_year: 'x' }, { gender: 'zz' }, { gender: 'other' }, { status: null }, { locality: ' ' }, { locality: undefined }]) {
     await fails(rpc('new', 'submit_profile', { p: profile(bad) }), 'invalid_profile')
   }
   await rpc('new', 'submit_profile', { p: profile({ gender: 'other', gender_other: 'agénero' }) })
@@ -233,7 +233,7 @@ it('el top 1 no se filtra antes del evento y queda fijo al abrirlo', async () =>
   assert.equal((await rpc('ana', 'open_gift')).first, false)
 
   // Aunque su puntuación caiga, sigue siendo el top 1 de Ana.
-  await rpc('helper', 'admin_save_profile', { p_id: top.id, p: profile({ full_name: 'Top', birth_year: 1990 }) })
+  await rpc('helper', 'admin_save_profile', { p_id: top.id, p: profile({ full_name: 'Top Uno', birth_year: 1990 }) })
   const after = await rpc('ana', 'get_ranking')
   assert.deepEqual([after.rows[0].id, after.rows[0].state, after.rows[0].pct], [top.id, 'open', gift.pct])
   assert.ok((await rpc('ana', 'get_ranking', { p_gender: 'woman' })).rows.every((x) => x.id !== top.id))
@@ -281,7 +281,7 @@ it('sin etiquetar no se entra en ningún ranking', async () => {
 })
 
 it('pistas en orden, sin filtrar nada antes, y puntuaciones bloqueadas desde la primera', async () => {
-  await join('nuria', { full_name: 'Núria', locality: 'Ademuz' }); await labelAll(db)
+  await join('nuria', { full_name: 'Núria Pla', locality: 'Ademuz' }); await labelAll(db)
   const at = (col, when) => db.query(`update settings set ${col} = now() + $1::interval`, [when])
   await at('event_at', '3 days')
   const top = async () => (await rpc('nuria', 'get_ranking')).rows[0]
@@ -303,7 +303,7 @@ it('pistas en orden, sin filtrar nada antes, y puntuaciones bloqueadas desde la 
 
   // Bloqueo: nada que cambie una puntuación o un top 1
   const before = (await db.query('select * from scores order by a, b')).rows
-  const p = profile({ full_name: 'Corregida', locality: 'Ademuz' })
+  const p = profile({ full_name: 'Corregida Pla', locality: 'Ademuz' })
   for (const [who, fn, args] of [
     ['helper', 'admin_tag_answer', { p_id: id.nuria, p_tags: [1] }],
     ['helper', 'admin_tag_comment', { p_id: id.nuria, p_tags: [] }],
@@ -324,6 +324,32 @@ it('pistas en orden, sin filtrar nada antes, y puntuaciones bloqueadas desde la 
   assert.equal((await top()).state, 'gift')
   assert.equal((await rpc('nuria', 'open_gift')).id, match.id)
   await at('clue_year_at', '5 days')
+})
+
+it('hasta la revelación solo se ven 20 personas; después, todas', async () => {
+  for (let i = 0; i < 22; i++) await join(`m${i}`, { birth_year: 2004 - i, gender: i % 2 ? 'man' : 'woman' })
+  await labelAll(db)
+  await db.query(`update settings set event_at = now() + interval '9 days'`)
+  const full = await rpc('helper', 'admin_ranking', { p_id: id.m3 })
+  assert.ok(full.length > 21)
+  const r = await rpc('m3', 'get_ranking')
+  assert.deepEqual([r.rows.length, r.limited, r.rows.at(-1).pos], [20, true, 20])
+  // Filtrando tampoco se pasa del puesto 20
+  for (const p_gender of ['man', 'woman'])
+    assert.ok((await rpc('m3', 'get_ranking', { p_gender })).rows.every((x) => x.pos <= 20))
+  await fails(rpc('m3', 'get_user_profile', { p_id: full[20].id }), 'not_found')
+  assert.equal((await rpc('m3', 'get_user_profile', { p_id: full[19].id })).pos, 20)
+  await db.query(`update settings set event_at = now()`)
+  const all = await rpc('m3', 'get_ranking')
+  assert.deepEqual([all.rows.length, all.limited], [full.length, false])
+  assert.equal((await rpc('m3', 'get_user_profile', { p_id: full[20].id })).pos, 21)
+})
+
+it('hace falta al menos un apellido', async () => {
+  await user('solo')
+  for (const full_name of ['', ' ', 'Ana', '  Ana  ']) await fails(rpc('solo', 'submit_profile', { p: profile({ full_name }) }), 'surname_required')
+  await rpc('solo', 'submit_profile', { p: profile({ full_name: 'Ana  Gil' }) })
+  assert.equal((await rpc('solo', 'get_me')).profile.full_name, 'Ana Gil')
 })
 
 it('un perfil sin localidad tiene que completarla, una sola vez, antes del test', async () => {
@@ -400,11 +426,47 @@ it('borrar una cuenta elimina todos sus datos', async () => {
   assert.equal(r.rows[0].n, 0)
 })
 
+/** Un test de cuando había nueve temas. */
+const nineTopics = (o = {}) => { const t = test(); return { ...t, importance: { ...t.importance, friends: 5, family: 5 }, ...o } }
+
+it('quitar dos temas conserva los tests ya hechos, también con uno de ellos de principal', async () => {
+  const old = await createDb('20261230000009')
+  const ids = []
+  for (const n of ['x', 'y']) {
+    const u = (await old.query(`insert into auth.users (email) values ('${n}@users.matecena.es') returning id`)).rows[0].id
+    await call(old, u, 'submit_profile', { p: profile() })
+    const t = nineTopics()
+    if (n === 'y') Object.assign(t.importance, { friends: 0, music: 0 })
+    await call(old, u, 'submit_test', { p: t })
+    ids.push(u)
+  }
+  await old.query(`update tests set top_topic = 'friends' where user_id = $1`, [ids[1]])
+  await migrate(old, '20261230000009')
+  const rows = (await old.query('select importance i, top_comment c from tests')).rows
+  assert.equal(rows.length, 2)
+  for (const r of rows) { assert.deepEqual(Object.keys(r.i).sort(), Object.keys(test().importance).sort()); assert.ok(r.c) }
+  // 480 si fueran iguales; música a distancia 5 sobre 70
+  near((await old.query('select points::float p from scores')).rows[0].p, 480 - 5 - 10)
+
+  // El administrador puede etiquetar y editar ese test sin que pierda su tema
+  const boss = (await old.query(`insert into auth.users (email) values ('b@users.matecena.es') returning id`)).rows[0].id
+  await old.query(`insert into roles values ($1, 'admin')`, [boss])
+  const tag = await call(old, boss, 'admin_add_comment_tag', { p_topic: 'friends', p_es: 'Q', p_va: 'Q' })
+  await call(old, boss, 'admin_tag_comment', { p_id: ids[1], p_tags: [tag] })
+  await call(old, boss, 'admin_save_test', { p_id: ids[1], p: test({ top_topic: 'friends', dealbreaker: 'Otra' }) })
+  assert.equal((await old.query('select count(*)::int n from test_comment_tags')).rows[0].n, 1)
+  // Nadie más puede elegirlo; una página antigua con las nueve notas sigue valiendo
+  await fails(call(old, boss, 'admin_save_test', { p_id: ids[0], p: nineTopics({ top_topic: 'family' }) }), 'outdated')
+  await call(old, boss, 'admin_save_test', { p_id: ids[0], p: nineTopics() })
+  assert.equal((await old.query('select importance i from tests where user_id = $1', [ids[0]])).rows[0].i.friends, undefined)
+  await old.close()
+})
+
 it('la migración a varias etiquetas conserva las que ya estaban puestas', async () => {
   const old = await createDb('20261230000006')
   const u = (await old.query(`insert into auth.users (email) values ('x@users.matecena.es') returning id`)).rows[0].id
   await call(old, u, 'submit_profile', { p: profile() })
-  await call(old, u, 'submit_test', { p: test() })
+  await call(old, u, 'submit_test', { p: nineTopics() })
   await old.exec(`insert into comment_tags (topic, name_es, name_va) values ('sport', 'a', 'a'); update tests set top_tag_id = 1`)
   await migrate(old, '20261230000006', '20261230000007')
   assert.deepEqual((await old.query('select user_id, tag_id::int from test_comment_tags')).rows, [{ user_id: u, tag_id: 1 }])
